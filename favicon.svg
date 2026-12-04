@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <!-- Solid SENA Green flat badge -->
+  <rect width="64" height="64" rx="14" fill="#39A900" />
+  <!-- Market bag handle -->
+  <path
+    d="M23 22V17C23 12.5817 26.5817 9 31 9H33C37.4183 9 41 12.5817 41 17V22"
+    stroke="#FFFFFF"
+    stroke-width="4"
+    stroke-linecap="square"
+  />
+  <!-- Market bag body -->
+  <rect x="13" y="21" width="38" height="33" rx="6" fill="#FFFFFF" />
+  <!-- Caldas Andean mountain peaks in Dark SENA Green -->
+  <path d="M18 48L28 33L35 42L40 36L47 48H18Z" fill="#007832" />
+  <!-- Caldas coffee-leaf / sun geometric accent in SENA Orange -->
+  <path d="M39 26C43.5 26 47 29.5 47 34C42.5 34 39 30.5 39 26Z" fill="#FC7323" />
+  <circle cx="24" cy="29" r="2.5" fill="#39A900" />
+</svg>

@@ -1,0 +1,1960 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="WopuMarket: el marketplace de la Regional SENA Caldas para descubrir productos y servicios de aprendices, instructores y docentes."
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <title>WopuMarket — Marketplace SENA Regional Caldas</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style type="text/tailwindcss">
+      @theme {
+        --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --color-sena-green: #39A900;
+        --color-sena-dark: #007832;
+        --color-sena-orange: #FC7323;
+        --color-canvas: #F6F8F7;
+        --color-surface: #FFFFFF;
+        --color-border: #E2E8E5;
+        --color-ink: #1A2421;
+        --color-muted: #52605B;
+      }
+      @layer base {
+        html {
+          font-family: var(--font-sans);
+          background-color: #F6F8F7;
+          color: #1A2421;
+          scroll-behavior: smooth;
+        }
+        body {
+          margin: 0;
+          min-height: 100vh;
+          background-color: #F6F8F7;
+          color: #1A2421;
+        }
+        button:not(:disabled),
+        a[href] {
+          cursor: pointer;
+        }
+        *:focus-visible {
+          outline: 2px solid #39A900;
+          outline-offset: 2px;
+        }
+      }
+    </style>
+  </head>
+  <body class="bg-[#F6F8F7] text-[#1A2421] antialiased selection:bg-[#39A900] selection:text-white">
+    <div id="app" class="min-h-screen flex flex-col"></div>
+    <div id="modal-root"></div>
+
+    <script>
+      // =====================================================================
+      // CONSTANTS & SEED DATA (100% relative paths for GitHub Pages / file://)
+      // =====================================================================
+      const STORAGE_KEYS = {
+        listings: "wopu_static_listings_v1",
+        reviews: "wopu_static_reviews_v1",
+        users: "wopu_static_users_v1",
+        session: "wopu_static_session_v1",
+      };
+
+      const CALDAS_MUNICIPALITIES = [
+        "Manizales", "Villamaría", "Chinchiná", "La Dorada", "Riosucio",
+        "Anserma", "Salamina", "Supía", "Neira", "Pensilvania", "Palestina",
+        "Aguadas", "Aranzazu", "Belalcázar", "Filadelfia", "La Merced",
+        "Manzanares", "Marmato", "Marquetalia", "Marulanda", "Norcasia",
+        "Pácora", "Risaralda", "Samaná", "San José", "Victoria", "Viterbo",
+      ];
+
+      const LISTING_CATEGORIES = [
+        "Alimentos y Café",
+        "Artesanías",
+        "Tecnología y Software",
+        "Diseño y Multimedia",
+        "Mantenimiento y Reparación",
+        "Asesorías y Tutorías",
+        "Agroindustria",
+        "Confección y Moda",
+        "Otros",
+      ];
+
+      const SENA_ROLES = ["Aprendiz", "Instructor", "Docente"];
+      const PRICE_UNITS = ["unidad", "hora", "servicio", "proyecto", "kg", "a convenir"];
+
+      const SEED_LISTINGS = [
+        {
+          id: "seed-cafe-chinchina",
+          title: "Café Especial de Origen Chinchiná - Tostión Media 500g",
+          type: "producto",
+          category: "Alimentos y Café",
+          price: 28000,
+          priceUnit: "unidad",
+          municipality: "Chinchiná",
+          description:
+            "Café 100% arábigo cultivado en finca familiar de Chinchiná, tostado y empacado por aprendices del programa de Agroindustria y Barismo del SENA Regional Caldas. Notas dulces a panela y chocolate.",
+          imageData: "./images/cafe-chinchina.jpg",
+          whatsapp: "573105551001",
+          sellerId: "demo-seller-1",
+          sellerName: "Camila Andrea Gómez",
+          sellerRole: "Aprendiz",
+          ratingAverage: 5.0,
+          ratingCount: 2,
+          active: true,
+          createdAt: "2026-02-20T14:30:00.000Z",
+        },
+        {
+          id: "seed-web-manizales",
+          title: "Desarrollo de Sitios Web y Tiendas Online para Emprendimientos",
+          type: "servicio",
+          category: "Tecnología y Software",
+          price: 380000,
+          priceUnit: "proyecto",
+          municipality: "Manizales",
+          description:
+            "Diseño y programación de páginas web responsivas en React y Tailwind CSS para negocios locales de Caldas. Incluye botón de WhatsApp, catálogo de productos y optimización para celulares.",
+          imageData: "./images/web-manizales.jpg",
+          whatsapp: "573115551002",
+          sellerId: "demo-seller-2",
+          sellerName: "Mateo Valencia Ríos",
+          sellerRole: "Aprendiz",
+          ratingAverage: 5.0,
+          ratingCount: 2,
+          active: true,
+          createdAt: "2026-02-22T10:15:00.000Z",
+        },
+        {
+          id: "seed-sombrero-aguadas",
+          title: "Sombrero Aguadeño Artesanal en Palma de Iraca",
+          type: "producto",
+          category: "Artesanías",
+          price: 165000,
+          priceUnit: "unidad",
+          municipality: "Aguadas",
+          description:
+            "Auténtico sombrero aguadeño tejido a mano en fibra natural de palma de iraca, elaborado en colaboración con talleres artesanales vinculados al SENA Caldas. Disponible en varias tallas.",
+          imageData: "./images/sombrero-aguadas.jpg",
+          whatsapp: "573125551003",
+          sellerId: "demo-seller-3",
+          sellerName: "Lucía Fernanda Orozco",
+          sellerRole: "Instructor",
+          ratingAverage: 5.0,
+          ratingCount: 1,
+          active: true,
+          createdAt: "2026-02-24T16:45:00.000Z",
+        },
+        {
+          id: "seed-identidad-villamaria",
+          title: "Diseño de Logotipo e Identidad Visual para Redes Sociales",
+          type: "servicio",
+          category: "Diseño y Multimedia",
+          price: 120000,
+          priceUnit: "servicio",
+          municipality: "Villamaría",
+          description:
+            "Creación de logotipo en vectores (SVG/PNG), paleta de colores, tipografía y 6 plantillas editables para Instagram y WhatsApp Business. Entrega rápida con dos rondas de ajustes.",
+          imageData: "./images/identidad-villamaria.jpg",
+          whatsapp: "573135551004",
+          sellerId: "demo-seller-4",
+          sellerName: "Sofía Marín Quintero",
+          sellerRole: "Aprendiz",
+          ratingAverage: 4.0,
+          ratingCount: 1,
+          active: true,
+          createdAt: "2026-02-26T09:00:00.000Z",
+        },
+        {
+          id: "seed-mantenimiento-ladorada",
+          title: "Mantenimiento Preventivo y Formateo de Portátiles y PC",
+          type: "servicio",
+          category: "Mantenimiento y Reparación",
+          price: 45000,
+          priceUnit: "servicio",
+          municipality: "La Dorada",
+          description:
+            "Limpieza interna, cambio de pasta térmica, optimización de sistema operativo, respaldo de archivos e instalación de software académico. Servicio a domicilio en La Dorada.",
+          imageData: "./images/mantenimiento-ladorada.jpg",
+          whatsapp: "573145551005",
+          sellerId: "demo-seller-5",
+          sellerName: "Andrés Felipe Cardona",
+          sellerRole: "Aprendiz",
+          ratingAverage: 5.0,
+          ratingCount: 1,
+          active: true,
+          createdAt: "2026-02-28T13:20:00.000Z",
+        },
+        {
+          id: "seed-tutorias-manizales",
+          title: "Tutorías Personalizadas de JavaScript, Python y Bases de Datos",
+          type: "servicio",
+          category: "Asesorías y Tutorías",
+          price: 30000,
+          priceUnit: "hora",
+          municipality: "Manizales",
+          description:
+            "Clases prácticas presenciales en Manizales o virtuales para aprendices y estudiantes universitarios. Preparación de proyectos formativos, lógica de programación y SQL.",
+          imageData: "./images/tutorias-manizales.jpg",
+          whatsapp: "573155551006",
+          sellerId: "demo-seller-6",
+          sellerName: "Carlos Eduardo Mejía",
+          sellerRole: "Docente",
+          ratingAverage: 5.0,
+          ratingCount: 1,
+          active: true,
+          createdAt: "2026-03-01T17:10:00.000Z",
+        },
+        {
+          id: "seed-miel-riosucio",
+          title: "Miel de Abejas Pura Multifloral y Panela Pulverizada 1kg",
+          type: "producto",
+          category: "Agroindustria",
+          price: 34000,
+          priceUnit: "kg",
+          municipality: "Riosucio",
+          description:
+            "Combo agroindustrial del occidente caldense: miel 100% pura cosechada de manera sostenible y panela orgánica pulverizada sin conservantes. Ideal para hogares y cafeterías.",
+          imageData: "./images/miel-riosucio.jpg",
+          whatsapp: "573165551007",
+          sellerId: "demo-seller-7",
+          sellerName: "Jhonatan David Tapasco",
+          sellerRole: "Aprendiz",
+          ratingAverage: 5.0,
+          ratingCount: 1,
+          active: true,
+          createdAt: "2026-03-02T11:40:00.000Z",
+        },
+        {
+          id: "seed-confeccion-salamina",
+          title: "Camisetas Polo y Dotación Bordada para Emprendimientos",
+          type: "producto",
+          category: "Confección y Moda",
+          price: 42000,
+          priceUnit: "unidad",
+          municipality: "Salamina",
+          description:
+            "Confección sobre medidas de camisetas polo en algodón piqué y delantales para cafeterías o negocios locales. Posibilidad de bordado personalizado desde 6 unidades.",
+          imageData: "./images/confeccion-salamina.jpg",
+          whatsapp: "573175551008",
+          sellerId: "demo-seller-8",
+          sellerName: "Valentina Ospina Arias",
+          sellerRole: "Instructor",
+          ratingAverage: 0,
+          ratingCount: 0,
+          active: true,
+          createdAt: "2026-03-03T15:05:00.000Z",
+        },
+      ];
+
+      const SEED_REVIEWS = {
+        "seed-cafe-chinchina": [
+          {
+            id: "rev-1",
+            userId: "seed-buyer-1",
+            userName: "Laura Daniela Arias",
+            rating: 5,
+            comment: "Aroma increíble y tostión perfecta. Lo pedí por WhatsApp y llegó súper rápido en Manizales.",
+            createdAt: "2026-02-25T15:00:00.000Z",
+          },
+          {
+            id: "rev-2",
+            userId: "seed-buyer-2",
+            userName: "Julián Andrés Morales",
+            rating: 5,
+            comment: "Excelente café caldense, se nota el trabajo de los aprendices del SENA.",
+            createdAt: "2026-02-28T11:20:00.000Z",
+          },
+        ],
+        "seed-web-manizales": [
+          {
+            id: "rev-3",
+            userId: "seed-buyer-3",
+            userName: "Diana Patricia Zuluaga",
+            rating: 5,
+            comment: "Mateo nos entregó la tienda lista para vender por WhatsApp en menos de una semana. Muy recomendado.",
+            createdAt: "2026-02-26T18:10:00.000Z",
+          },
+          {
+            id: "rev-4",
+            userId: "seed-buyer-4",
+            userName: "Sebastián Giraldo",
+            rating: 5,
+            comment: "Diseño limpio y rápido en celular, justo lo que necesitaba nuestro emprendimiento.",
+            createdAt: "2026-03-01T09:40:00.000Z",
+          },
+        ],
+        "seed-sombrero-aguadas": [
+          {
+            id: "rev-5",
+            userId: "seed-buyer-5",
+            userName: "María Alejandra López",
+            rating: 5,
+            comment: "Acabado artesanal impecable, orgullo total de Aguadas y Caldas.",
+            createdAt: "2026-02-27T16:30:00.000Z",
+          },
+        ],
+        "seed-identidad-villamaria": [
+          {
+            id: "rev-6",
+            userId: "seed-buyer-6",
+            userName: "Camilo Ernesto Parra",
+            rating: 4,
+            comment: "Muy buenas propuestas de logo y plantillas prácticas para Instagram.",
+            createdAt: "2026-03-01T14:00:00.000Z",
+          },
+        ],
+        "seed-mantenimiento-ladorada": [
+          {
+            id: "rev-7",
+            userId: "seed-buyer-7",
+            userName: "Jorge Iván Ramírez",
+            rating: 5,
+            comment: "Dejó mi portátil funcionando como nuevo y con respaldo completo.",
+            createdAt: "2026-03-02T10:15:00.000Z",
+          },
+        ],
+        "seed-tutorias-manizales": [
+          {
+            id: "rev-8",
+            userId: "seed-buyer-8",
+            userName: "Nicolás Henao",
+            rating: 5,
+            comment: "Explicaciones muy claras en SQL y JavaScript, me ayudó a sacar adelante el proyecto formativo.",
+            createdAt: "2026-03-03T19:00:00.000Z",
+          },
+        ],
+        "seed-miel-riosucio": [
+          {
+            id: "rev-9",
+            userId: "seed-buyer-9",
+            userName: "Paola Andrea Castro",
+            rating: 5,
+            comment: "Miel pura deliciosa y la panela pulverizada es excelente para el café.",
+            createdAt: "2026-03-03T12:00:00.000Z",
+          },
+        ],
+      };
+
+      // =====================================================================
+      // LOCALSTORAGE HELPERS
+      // =====================================================================
+      function readStore(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return fallback;
+          return JSON.parse(raw);
+        } catch {
+          return fallback;
+        }
+      }
+
+      function writeStore(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch {
+          // Ignore quota errors gracefully
+        }
+      }
+
+      function loadInitialListings() {
+        const stored = readStore(STORAGE_KEYS.listings, null);
+        if (Array.isArray(stored) && stored.length > 0) return stored;
+        const seeded = SEED_LISTINGS.map((item) => ({ ...item }));
+        writeStore(STORAGE_KEYS.listings, seeded);
+        return seeded;
+      }
+
+      function loadInitialReviews() {
+        const stored = readStore(STORAGE_KEYS.reviews, null);
+        if (stored && typeof stored === "object") return stored;
+        const seeded = JSON.parse(JSON.stringify(SEED_REVIEWS));
+        writeStore(STORAGE_KEYS.reviews, seeded);
+        return seeded;
+      }
+
+      // =====================================================================
+      // STATE
+      // =====================================================================
+      const state = {
+        view: "catalog", // "catalog" | "detail" | "dashboard" | "form"
+        listings: loadInitialListings(),
+        reviewsByListing: loadInitialReviews(),
+        users: readStore(STORAGE_KEYS.users, []),
+        user: readStore(STORAGE_KEYS.session, null),
+        filters: { search: "", type: "", category: "", municipality: "" },
+        selectedListingId: null,
+        editingListingId: null,
+        mobileMenuOpen: false,
+        reviewDraft: { rating: 5, hover: 0, comment: "", error: "", success: "" },
+        formDraft: {
+          title: "",
+          type: "producto",
+          category: LISTING_CATEGORIES[0],
+          price: "",
+          priceUnit: "unidad",
+          municipality: "Manizales",
+          whatsapp: "",
+          description: "",
+          imageData: "",
+          imageSizeKb: 0,
+          compressing: false,
+          error: "",
+        },
+        authModal: {
+          open: false,
+          tab: "login", // "login" | "register"
+          accountType: "seller", // "seller" | "buyer"
+          error: "",
+        },
+        toast: "",
+      };
+
+      const copFormatter = new Intl.NumberFormat("es-CO", {
+        style: "currency",
+        currency: "COP",
+        maximumFractionDigits: 0,
+      });
+
+      const RATING_LABELS = {
+        1: "Muy malo",
+        2: "Regular",
+        3: "Bueno",
+        4: "Muy bueno",
+        5: "Excelente",
+      };
+
+      function esc(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function formatPrice(price, priceUnit) {
+        const num = Number(price);
+        if (priceUnit === "a convenir" && (!num || num <= 0)) {
+          return { main: "A convenir", unit: "" };
+        }
+        return {
+          main: Number.isFinite(num) && num > 0 ? copFormatter.format(num) : "$ 0",
+          unit: priceUnit && priceUnit !== "a convenir" ? `/ ${priceUnit}` : "",
+        };
+      }
+
+      function formatDate(iso) {
+        try {
+          return new Intl.DateTimeFormat("es-CO", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          }).format(new Date(iso));
+        } catch {
+          return "";
+        }
+      }
+
+      function isSenaEmail(email) {
+        return /^[^\s@]+@(soy\.)?sena\.edu\.co$/i.test(String(email || "").trim());
+      }
+
+      function sanitizePhone(phone) {
+        const digits = String(phone || "").replace(/\D/g, "");
+        return digits.length === 10 ? "57" + digits : digits;
+      }
+
+      function buildWhatsAppUrl(phone, listingTitle, sellerName) {
+        const clean = sanitizePhone(phone);
+        if (!clean) return "";
+        const greeting = sellerName ? `Hola ${sellerName},` : "Hola,";
+        const msg = `${greeting} vi tu publicación "${listingTitle}" en WopuMarket (Regional SENA Caldas) y me gustaría recibir más información.`;
+        return `https://wa.me/${clean}?text=${encodeURIComponent(msg)}`;
+      }
+
+      function showToast(msg) {
+        state.toast = msg;
+        render();
+        setTimeout(() => {
+          if (state.toast === msg) {
+            state.toast = "";
+            render();
+          }
+        }, 3500);
+      }
+
+      // =====================================================================
+      // IMAGE COMPRESSOR (HTML5 Canvas WebP/JPEG <= 180KB)
+      // =====================================================================
+      function dataUrlByteSize(dataUrl) {
+        const base64 = dataUrl.split(",")[1] || "";
+        return Math.ceil((base64.length * 3) / 4);
+      }
+
+      function compressImageFile(file, maxWidth = 900, maxBytes = 180 * 1024) {
+        return new Promise((resolve, reject) => {
+          if (!file || !file.type.startsWith("image/")) {
+            reject(new Error("Selecciona un archivo de imagen válido (JPG, PNG o WebP)."));
+            return;
+          }
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error("No se pudo leer la imagen seleccionada."));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error("No se pudo procesar la imagen."));
+            img.onload = () => {
+              let width = img.width;
+              let height = img.height;
+              if (width > maxWidth) {
+                height = Math.round((height * maxWidth) / width);
+                width = maxWidth;
+              }
+              const canvas = document.createElement("canvas");
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext("2d");
+              ctx.fillStyle = "#FFFFFF";
+              ctx.fillRect(0, 0, width, height);
+              ctx.drawImage(img, 0, 0, width, height);
+
+              const formats = ["image/webp", "image/jpeg"];
+              const qualities = [0.78, 0.65, 0.52, 0.4];
+              let best = "";
+              for (const fmt of formats) {
+                for (const q of qualities) {
+                  const candidate = canvas.toDataURL(fmt, q);
+                  if (!candidate.startsWith(`data:${fmt}`)) break;
+                  best = candidate;
+                  if (dataUrlByteSize(candidate) <= maxBytes) {
+                    resolve({
+                      dataUrl: candidate,
+                      sizeKb: Math.max(1, Math.round(dataUrlByteSize(candidate) / 1024)),
+                    });
+                    return;
+                  }
+                }
+              }
+              resolve({
+                dataUrl: best || canvas.toDataURL("image/jpeg", 0.5),
+                sizeKb: Math.max(1, Math.round(dataUrlByteSize(best || "") / 1024)),
+              });
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      // =====================================================================
+      // SVG ASSETS
+      // =====================================================================
+      function renderLogo(compact = false) {
+        return `
+          <span class="inline-flex items-center gap-2.5 select-none">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="${compact ? "h-9 w-9" : "h-10 w-10"} shrink-0" fill="none" aria-hidden="true">
+              <rect width="64" height="64" rx="14" fill="#39A900" />
+              <path d="M23 22V17C23 12.5817 26.5817 9 31 9H33C37.4183 9 41 12.5817 41 17V22" stroke="#FFFFFF" stroke-width="4" stroke-linecap="square" />
+              <rect x="13" y="21" width="38" height="33" rx="6" fill="#FFFFFF" />
+              <path d="M18 48L28 33L35 42L40 36L47 48H18Z" fill="#007832" />
+              <path d="M39 26C43.5 26 47 29.5 47 34C42.5 34 39 30.5 39 26Z" fill="#FC7323" />
+              <circle cx="24" cy="29" r="2.5" fill="#39A900" />
+            </svg>
+            ${
+              compact
+                ? ""
+                : `<span class="flex flex-col leading-none">
+                    <span class="text-xl font-extrabold tracking-tight text-[#1A2421]">
+                      Wopu<span class="text-[#007832]">Market</span>
+                    </span>
+                    <span class="mt-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#52605B]">
+                      Regional SENA Caldas
+                    </span>
+                  </span>`
+            }
+          </span>
+        `;
+      }
+
+      function starSvg(filled, sizeClass = "h-3.5 w-3.5") {
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="${sizeClass}" fill="${filled ? "#FC7323" : "#E2E8E5"}" stroke="${filled ? "#FC7323" : "#CBD5E1"}" stroke-width="1.5">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+        </svg>`;
+      }
+
+      function whatsappIcon(sizeClass = "h-5 w-5") {
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="${sizeClass} shrink-0" aria-hidden="true">
+          <path d="M12.031 2C6.506 2 2.01 6.495 2.01 12.02c0 1.766.462 3.49 1.339 5.008L2 22l5.107-1.338a9.975 9.975 0 0 0 4.924 1.298h.004c5.524 0 10.02-4.496 10.02-10.02 0-2.677-1.043-5.193-2.936-7.086A9.956 9.956 0 0 0 12.031 2Zm5.87 14.185c-.246.693-1.434 1.324-1.99 1.406-.512.076-1.158.108-1.87-.118-.432-.137-.986-.32-1.696-.627-2.984-1.289-4.933-4.3-5.082-4.498-.149-.198-1.213-1.615-1.213-3.081 0-1.466.768-2.187 1.04-2.484.273-.297.595-.372.793-.372.198 0 .396.002.57.01.183.009.429-.07.671.512.248.595.843 2.058.917 2.207.074.149.124.322.025.52-.099.198-.149.322-.298.496-.148.173-.313.387-.446.52-.149.148-.304.309-.13.606.173.297.771 1.273 1.656 2.062 1.139 1.015 2.099 1.33 2.396 1.479.298.148.471.124.645-.074.173-.198.744-.867.942-1.165.198-.297.397-.248.67-.149.272.099 1.735.818 2.033.967.297.148.495.223.57.347.074.124.074.719-.172 1.412Z" />
+        </svg>`;
+      }
+
+      // =====================================================================
+      // RENDERERS
+      // =====================================================================
+      function renderNavbar() {
+        const user = state.user;
+        const isSeller = user && user.accountType === "seller";
+        const navBtn = (targetView, label) => {
+          const active = state.view === targetView;
+          return `<button type="button" onclick="navigateTo('${targetView}')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors ${
+            active ? "bg-[#39A900] text-white" : "text-[#1A2421] hover:bg-[#F6F8F7] hover:text-[#007832]"
+          }">${label}</button>`;
+        };
+
+        return `
+          <header class="sticky top-0 z-40 bg-white border-b-2 border-[#E2E8E5]">
+            <div class="bg-[#1A2421] text-white px-4 py-2 text-xs sm:text-sm">
+              <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center">
+                <span>
+                  <strong class="font-bold text-[#FC7323]">Modo local activo:</strong>
+                  publicaciones, cuentas y reseñas se guardan en este navegador.
+                </span>
+                <button type="button" onclick="resetDemoData()" class="underline font-bold text-[#B9F39C] hover:text-white">
+                  Restaurar datos de ejemplo
+                </button>
+              </div>
+            </div>
+
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div class="flex items-center justify-between h-16 sm:h-18 gap-4">
+                <button type="button" onclick="navigateTo('catalog')" class="shrink-0 text-left" aria-label="Ir al inicio de WopuMarket">
+                  ${renderLogo(false)}
+                </button>
+
+                <nav class="hidden md:flex items-center gap-2" aria-label="Navegación principal">
+                  ${navBtn("catalog", "Catálogo")}
+                  ${
+                    isSeller
+                      ? `${navBtn("dashboard", "Mis Publicaciones")}
+                         <button type="button" onclick="openCreateForm()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-bold bg-[#FC7323] text-white hover:bg-[#e06218] transition-colors">
+                           + Publicar
+                         </button>`
+                      : `<button type="button" onclick="handlePublishClick()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-bold bg-[#FC7323] text-white hover:bg-[#e06218] transition-colors">
+                           + Publicar oferta
+                         </button>`
+                  }
+                </nav>
+
+                <div class="hidden md:flex items-center gap-3">
+                  ${
+                    user
+                      ? `<div class="flex items-center gap-2.5">
+                          <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#F6F8F7] border border-[#E2E8E5]">
+                            <span class="inline-flex h-7 w-7 items-center justify-center rounded-md bg-[#007832] text-white text-xs font-extrabold uppercase">
+                              ${esc(user.displayName.charAt(0))}
+                            </span>
+                            <div class="leading-tight max-w-[160px]">
+                              <p class="text-xs font-bold text-[#1A2421] truncate">${esc(user.displayName)}</p>
+                              <p class="text-[11px] font-semibold text-[#52605B] truncate">${esc(user.senaRole || "Comprador")}</p>
+                            </div>
+                          </div>
+                          <button type="button" onclick="logout()" class="px-3 py-2 rounded-lg border border-[#E2E8E5] bg-white text-sm font-semibold text-[#1A2421] hover:border-[#1A2421] hover:bg-[#F6F8F7]">
+                            Salir
+                          </button>
+                        </div>`
+                      : `<button type="button" onclick="openAuthModal('login', 'seller')" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#007832] text-white text-sm font-bold hover:bg-[#39A900] transition-colors">
+                          Ingresar / Registro
+                        </button>`
+                  }
+                </div>
+
+                <button type="button" onclick="toggleMobileMenu()" class="md:hidden px-3 py-2 rounded-lg border border-[#E2E8E5] text-sm font-bold text-[#1A2421]">
+                  ${state.mobileMenuOpen ? "Cerrar" : "Menú"}
+                </button>
+              </div>
+            </div>
+
+            ${
+              state.mobileMenuOpen
+                ? `<div class="md:hidden border-t-2 border-[#E2E8E5] bg-white px-4 py-4 space-y-2.5">
+                    ${
+                      user
+                        ? `<div class="p-3 rounded-lg bg-[#F6F8F7] border border-[#E2E8E5]">
+                            <p class="text-sm font-bold text-[#1A2421]">${esc(user.displayName)}</p>
+                            <p class="text-xs font-semibold text-[#52605B]">${esc(user.senaRole || "Comprador")} · ${esc(user.email)}</p>
+                          </div>`
+                        : ""
+                    }
+                    <button type="button" onclick="navigateTo('catalog')" class="w-full text-left px-3.5 py-2.5 rounded-lg text-sm font-bold bg-[#39A900] text-white">Catálogo</button>
+                    ${
+                      isSeller
+                        ? `<button type="button" onclick="navigateTo('dashboard')" class="w-full text-left px-3.5 py-2.5 rounded-lg text-sm font-bold border-2 border-[#E2E8E5] text-[#1A2421]">Mis Publicaciones</button>
+                           <button type="button" onclick="openCreateForm()" class="w-full text-left px-3.5 py-2.5 rounded-lg text-sm font-bold bg-[#FC7323] text-white">+ Nueva publicación</button>`
+                        : `<button type="button" onclick="handlePublishClick()" class="w-full text-left px-3.5 py-2.5 rounded-lg text-sm font-bold bg-[#FC7323] text-white">+ Publicar oferta</button>`
+                    }
+                    ${
+                      user
+                        ? `<button type="button" onclick="logout()" class="w-full text-left px-3.5 py-2.5 rounded-lg text-sm font-bold border border-[#E2E8E5] text-[#1A2421]">Cerrar sesión</button>`
+                        : `<button type="button" onclick="openAuthModal('login', 'seller')" class="w-full text-left px-3.5 py-2.5 rounded-lg text-sm font-bold bg-[#007832] text-white">Ingresar / Registro</button>`
+                    }
+                  </div>`
+                : ""
+            }
+          </header>
+        `;
+      }
+
+      function renderHero() {
+        return `
+          <section class="bg-[#007832] text-white border-b-2 border-[#005B25]">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                <div class="lg:col-span-8">
+                  <div class="inline-flex items-center gap-2 bg-[#39A900] text-white text-xs font-extrabold uppercase tracking-wider px-3 py-1.5 rounded mb-5">
+                    Regional SENA Caldas
+                  </div>
+                  <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight text-white">
+                    El marketplace de talento, productos y servicios del SENA Caldas
+                  </h1>
+                  <p class="mt-4 text-base sm:text-lg text-[#E6F4EA] max-w-2xl leading-relaxed">
+                    Conectamos a aprendices, instructores y docentes de toda la Regional Caldas con
+                    compradores locales. Descubre café de origen, artesanías, desarrollo web, diseño,
+                    tutorías y mucho más con contacto directo por WhatsApp.
+                  </p>
+                  <div class="mt-8 flex flex-wrap items-center gap-3">
+                    <a href="#catalogo" class="inline-flex items-center gap-2 bg-[#39A900] hover:bg-[#2F8C00] text-white font-bold px-6 py-3 rounded-lg border-2 border-[#39A900] transition-colors">
+                      Explorar catálogo ↓
+                    </a>
+                    <button type="button" onclick="handlePublishClick()" class="inline-flex items-center gap-2 bg-[#FC7323] hover:bg-[#E36217] text-white font-bold px-6 py-3 rounded-lg border-2 border-[#FC7323] transition-colors">
+                      + Publicar mi oferta
+                    </button>
+                  </div>
+                </div>
+
+                <div class="lg:col-span-4 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3">
+                  <div class="bg-[#005B25] border-2 border-[#39A900] rounded-xl p-4">
+                    <p class="text-xs font-extrabold uppercase tracking-wider text-[#B9F39C]">Cobertura Departamental</p>
+                    <p class="mt-1 text-xl font-extrabold text-white">27 Municipios de Caldas</p>
+                    <p class="mt-0.5 text-xs text-[#E6F4EA]">Desde Manizales y Chinchiná hasta La Dorada y Aguadas.</p>
+                  </div>
+                  <div class="bg-[#005B25] border-2 border-[#39A900] rounded-xl p-4">
+                    <p class="text-xs font-extrabold uppercase tracking-wider text-[#B9F39C]">Comunidad Verificada</p>
+                    <p class="mt-1 text-base font-extrabold text-white">@soy.sena.edu.co · @sena.edu.co</p>
+                    <p class="mt-0.5 text-xs text-[#E6F4EA]">Vendedores exclusivos de la comunidad institucional SENA.</p>
+                  </div>
+                  <div class="bg-[#005B25] border-2 border-[#FC7323] rounded-xl p-4">
+                    <p class="text-xs font-extrabold uppercase tracking-wider text-[#FFD1B5]">Sin Intermediarios</p>
+                    <p class="mt-1 text-base font-extrabold text-white">Contacto directo por WhatsApp</p>
+                    <p class="mt-0.5 text-xs text-[#E6F4EA]">Acuerda entregas y pagos directamente con el emprendedor.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        `;
+      }
+
+      function getFilteredListings() {
+        const q = state.filters.search.trim().toLowerCase();
+        return state.listings.filter((item) => {
+          if (item.active === false) return false;
+          if (state.filters.type && item.type !== state.filters.type) return false;
+          if (state.filters.category && item.category !== state.filters.category) return false;
+          if (state.filters.municipality && item.municipality !== state.filters.municipality) return false;
+          if (q) {
+            const hay = [
+              item.title,
+              item.description,
+              item.category,
+              item.municipality,
+              item.sellerName,
+              item.sellerRole,
+            ]
+              .join(" ")
+              .toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+      }
+
+      function renderFilterBar(totalCount) {
+        const f = state.filters;
+        const hasActive = Boolean(f.search.trim() || f.type || f.category || f.municipality);
+        const typeButtons = [
+          { value: "", label: "Todos", activeClass: "bg-[#1A2421] text-white border-[#1A2421]" },
+          { value: "producto", label: "Productos", activeClass: "bg-[#39A900] text-white border-[#39A900]" },
+          { value: "servicio", label: "Servicios", activeClass: "bg-[#FC7323] text-white border-[#FC7323]" },
+        ];
+
+        return `
+          <section aria-label="Filtros del catálogo" class="bg-white border-2 border-[#E2E8E5] rounded-xl p-4 sm:p-5 space-y-4">
+            <div class="flex flex-col lg:flex-row gap-3 lg:items-center lg:justify-between">
+              <div class="relative flex-1">
+                <input
+                  id="search-input"
+                  type="search"
+                  value="${esc(f.search)}"
+                  oninput="updateFilter('search', this.value)"
+                  placeholder="Buscar productos, servicios, municipios o emprendedores..."
+                  aria-label="Buscar publicaciones"
+                  class="w-full px-4 py-2.5 rounded-lg border-2 border-[#E2E8E5] bg-[#F6F8F7] text-sm font-medium text-[#1A2421] placeholder:text-[#52605B] focus:bg-white focus:border-[#39A900] focus:outline-none transition-colors"
+                />
+              </div>
+
+              <div class="flex items-center gap-2 flex-wrap">
+                ${typeButtons
+                  .map((btn) => {
+                    const active = f.type === btn.value;
+                    return `<button type="button" onclick="updateFilter('type', '${btn.value}')" class="px-4 py-2 rounded-lg text-sm font-bold border-2 transition-colors ${
+                      active ? btn.activeClass : "bg-white text-[#1A2421] border-[#E2E8E5] hover:border-[#1A2421]"
+                    }">${btn.label}</button>`;
+                  })
+                  .join("")}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center pt-3 border-t border-[#E2E8E5]">
+              <div class="lg:col-span-4">
+                <select onchange="updateFilter('category', this.value)" aria-label="Categoría" class="w-full px-3.5 py-2.5 rounded-lg border-2 border-[#E2E8E5] bg-white text-sm font-semibold text-[#1A2421] focus:border-[#39A900] focus:outline-none">
+                  <option value="">Todas las categorías</option>
+                  ${LISTING_CATEGORIES.map(
+                    (cat) => `<option value="${esc(cat)}" ${f.category === cat ? "selected" : ""}>${esc(cat)}</option>`
+                  ).join("")}
+                </select>
+              </div>
+
+              <div class="lg:col-span-4">
+                <select onchange="updateFilter('municipality', this.value)" aria-label="Municipio de Caldas" class="w-full px-3.5 py-2.5 rounded-lg border-2 border-[#E2E8E5] bg-white text-sm font-semibold text-[#1A2421] focus:border-[#39A900] focus:outline-none">
+                  <option value="">Todos los municipios de Caldas</option>
+                  ${CALDAS_MUNICIPALITIES.map(
+                    (mun) => `<option value="${esc(mun)}" ${f.municipality === mun ? "selected" : ""}>${esc(mun)}</option>`
+                  ).join("")}
+                </select>
+              </div>
+
+              <div class="sm:col-span-2 lg:col-span-4 flex items-center justify-between lg:justify-end gap-3">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F6F8F7] border border-[#E2E8E5] text-xs font-bold text-[#1A2421]">
+                  ${totalCount} ${totalCount === 1 ? "resultado" : "resultados"}
+                </span>
+
+                <button type="button" onclick="resetFilters()" ${hasActive ? "" : "disabled"} class="px-3.5 py-2 rounded-lg text-xs font-bold border-2 transition-colors ${
+                  hasActive
+                    ? "border-[#1A2421] text-[#1A2421] bg-white hover:bg-[#1A2421] hover:text-white"
+                    : "border-[#E2E8E5] text-[#52605B] bg-[#F6F8F7] opacity-60 cursor-not-allowed"
+                }">
+                  Limpiar filtros
+                </button>
+              </div>
+            </div>
+          </section>
+        `;
+      }
+
+      function renderListingCard(item) {
+        const isService = item.type === "servicio";
+        const { main, unit } = formatPrice(item.price, item.priceUnit);
+        return `
+          <article
+            onclick="openDetail('${esc(item.id)}')"
+            role="button"
+            tabindex="0"
+            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openDetail('${esc(item.id)}')}"
+            class="group cursor-pointer flex flex-col bg-white border-2 border-[#E2E8E5] rounded-xl overflow-hidden hover:border-[#39A900] transition-colors"
+          >
+            <div class="relative aspect-[16/10] w-full bg-[#F6F8F7] border-b border-[#E2E8E5] overflow-hidden">
+              ${
+                item.imageData
+                  ? `<img src="${item.imageData}" alt="${esc(item.title)}" class="h-full w-full object-cover" loading="lazy" />`
+                  : `<div class="h-full w-full flex items-center justify-center text-xs font-bold text-[#52605B]">Sin imagen</div>`
+              }
+              <span class="absolute top-3 left-3 inline-flex items-center px-2.5 py-1 rounded-md text-xs font-extrabold uppercase tracking-wide text-white ${
+                isService ? "bg-[#FC7323]" : "bg-[#39A900]"
+              }">
+                ${isService ? "Servicio" : "Producto"}
+              </span>
+            </div>
+
+            <div class="flex flex-1 flex-col p-4 gap-3">
+              <div class="flex items-center justify-between gap-2 text-xs font-semibold text-[#52605B]">
+                <span class="truncate text-[#007832] font-bold">${esc(item.category)}</span>
+                <span class="inline-flex items-center gap-1 shrink-0">
+                  ${starSvg(item.ratingCount > 0)}
+                  ${
+                    item.ratingCount > 0
+                      ? `<span class="text-[#1A2421] font-bold">${Number(item.ratingAverage).toFixed(1)} <span class="font-medium text-[#52605B]">(${item.ratingCount})</span></span>`
+                      : `<span class="text-[#52605B]">Nuevo</span>`
+                  }
+                </span>
+              </div>
+
+              <h3 class="text-base font-extrabold text-[#1A2421] leading-snug line-clamp-2 group-hover:text-[#007832] transition-colors">
+                ${esc(item.title)}
+              </h3>
+
+              <div class="flex items-baseline gap-1.5">
+                <span class="text-xl font-extrabold text-[#007832] tracking-tight">${esc(main)}</span>
+                ${unit ? `<span class="text-xs font-semibold text-[#52605B]">${esc(unit)}</span>` : ""}
+              </div>
+
+              <div class="mt-auto pt-3 border-t border-[#E2E8E5] space-y-1.5 text-xs">
+                <div class="text-[#52605B] font-semibold truncate">
+                  📍 ${esc(item.municipality)}, Caldas
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[#1A2421] font-bold truncate">${esc(item.sellerName)}</span>
+                  <span class="shrink-0 px-2 py-0.5 rounded bg-[#F6F8F7] border border-[#E2E8E5] text-[11px] font-bold text-[#007832]">
+                    ${esc(item.sellerRole)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }
+
+      function renderCatalogView() {
+        const filtered = getFilteredListings();
+        return `
+          ${renderHero()}
+          <main id="catalogo" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
+            ${renderFilterBar(filtered.length)}
+
+            ${
+              filtered.length === 0
+                ? `<div class="bg-white border-2 border-[#E2E8E5] rounded-xl p-10 text-center space-y-3">
+                    <p class="text-lg font-extrabold text-[#1A2421]">No encontramos publicaciones con esos filtros</p>
+                    <p class="text-sm text-[#52605B]">Prueba cambiando el municipio, la categoría o el término de búsqueda.</p>
+                    <button type="button" onclick="resetFilters()" class="mt-2 inline-flex items-center px-5 py-2.5 rounded-lg bg-[#007832] text-white text-sm font-bold hover:bg-[#39A900]">
+                      Ver todo el catálogo
+                    </button>
+                  </div>`
+                : `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                    ${filtered.map(renderListingCard).join("")}
+                  </div>`
+            }
+          </main>
+        `;
+      }
+
+      function renderDetailView() {
+        const item = state.listings.find((l) => l.id === state.selectedListingId);
+        if (!item) return renderCatalogView();
+
+        const isService = item.type === "servicio";
+        const { main, unit } = formatPrice(item.price, item.priceUnit);
+        const reviews = state.reviewsByListing[item.id] || [];
+        const waUrl = buildWhatsAppUrl(item.whatsapp, item.title, item.sellerName);
+        const draft = state.reviewDraft;
+        const activeStar = draft.hover || draft.rating;
+        const isOwner = Boolean(state.user && state.user.uid === item.sellerId);
+
+        return `
+          <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+            <div class="flex items-center justify-between gap-3 flex-wrap">
+              <button type="button" onclick="navigateTo('catalog')" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white border-2 border-[#E2E8E5] text-sm font-bold text-[#1A2421] hover:border-[#39A900] hover:text-[#007832]">
+                ← Volver al catálogo
+              </button>
+              ${
+                isOwner
+                  ? `<button type="button" onclick="openEditForm('${esc(item.id)}')" class="px-4 py-2 rounded-lg bg-[#FC7323] text-white text-sm font-bold hover:bg-[#e06218]">
+                      Editar esta publicación
+                    </button>`
+                  : ""
+              }
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <div class="lg:col-span-7 bg-white border-2 border-[#E2E8E5] rounded-xl overflow-hidden">
+                <div class="relative aspect-[16/10] bg-[#F6F8F7]">
+                  <img src="${item.imageData}" alt="${esc(item.title)}" class="h-full w-full object-cover" />
+                  <span class="absolute top-4 left-4 px-3 py-1.5 rounded-md text-xs font-extrabold uppercase tracking-wide text-white ${
+                    isService ? "bg-[#FC7323]" : "bg-[#39A900]"
+                  }">
+                    ${isService ? "Servicio" : "Producto"}
+                  </span>
+                </div>
+                <div class="p-5 sm:p-6 border-t-2 border-[#E2E8E5] space-y-3">
+                  <h2 class="text-sm font-extrabold uppercase tracking-wider text-[#52605B]">Descripción</h2>
+                  <p class="text-sm sm:text-base text-[#1A2421] leading-relaxed whitespace-pre-line">${esc(item.description)}</p>
+                </div>
+              </div>
+
+              <div class="lg:col-span-5 space-y-5">
+                <div class="bg-white border-2 border-[#E2E8E5] rounded-xl p-5 sm:p-6 space-y-4">
+                  <div class="flex items-center justify-between gap-2 text-xs font-bold">
+                    <span class="px-2.5 py-1 rounded bg-[#F6F8F7] border border-[#E2E8E5] text-[#007832]">${esc(item.category)}</span>
+                    <span class="inline-flex items-center gap-1">
+                      ${starSvg(item.ratingCount > 0, "h-4 w-4")}
+                      <span class="text-[#1A2421]">${item.ratingCount > 0 ? `${Number(item.ratingAverage).toFixed(1)} (${item.ratingCount})` : "Sin reseñas"}</span>
+                    </span>
+                  </div>
+
+                  <h1 class="text-2xl font-extrabold text-[#1A2421] leading-snug">${esc(item.title)}</h1>
+
+                  <div class="flex items-baseline gap-2 pt-1">
+                    <span class="text-3xl font-extrabold text-[#007832]">${esc(main)}</span>
+                    ${unit ? `<span class="text-sm font-bold text-[#52605B]">${esc(unit)}</span>` : ""}
+                  </div>
+
+                  <div class="text-sm font-semibold text-[#52605B] pt-1">
+                    📍 ${esc(item.municipality)}, Caldas — Colombia
+                  </div>
+
+                  <div class="pt-3">
+                    ${
+                      waUrl
+                        ? `<a
+                            href="${waUrl}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="w-full inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-lg bg-[#39A900] text-white text-base font-bold hover:bg-[#007832] border-2 border-[#007832] transition-colors"
+                          >
+                            ${whatsappIcon("h-5 w-5")}
+                            <span>Contactar por WhatsApp</span>
+                          </a>`
+                        : `<button type="button" disabled class="w-full py-3.5 rounded-lg bg-[#E2E8E5] text-[#52605B] font-bold">WhatsApp no disponible</button>`
+                    }
+                  </div>
+                </div>
+
+                <div class="bg-white border-2 border-[#E2E8E5] rounded-xl p-5 space-y-3">
+                  <p class="text-xs font-extrabold uppercase tracking-wider text-[#52605B]">Vendedor SENA Caldas</p>
+                  <div class="flex items-center gap-3">
+                    <span class="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-[#007832] text-white text-base font-extrabold uppercase">
+                      ${esc(item.sellerName.charAt(0))}
+                    </span>
+                    <div>
+                      <p class="text-base font-extrabold text-[#1A2421]">${esc(item.sellerName)}</p>
+                      <div class="flex items-center gap-2 mt-0.5 flex-wrap">
+                        <span class="px-2 py-0.5 rounded bg-[#F6F8F7] border border-[#E2E8E5] text-xs font-bold text-[#007832]">
+                          ${esc(item.sellerRole)}
+                        </span>
+                        <span class="text-xs font-bold text-[#39A900]">✓ Correo SENA verificado</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Reviews Section -->
+            <section class="bg-white border-2 border-[#E2E8E5] rounded-xl p-5 sm:p-6 space-y-6">
+              <div class="flex items-center justify-between gap-3 pb-4 border-b border-[#E2E8E5]">
+                <div>
+                  <h2 class="text-lg font-extrabold text-[#1A2421]">Calificaciones y reseñas</h2>
+                  <p class="text-xs font-medium text-[#52605B]">Opiniones de la comunidad sobre esta publicación</p>
+                </div>
+                <span class="px-3 py-1 rounded-md bg-[#F6F8F7] border border-[#E2E8E5] text-xs font-extrabold text-[#1A2421]">
+                  ${reviews.length} ${reviews.length === 1 ? "reseña" : "reseñas"}
+                </span>
+              </div>
+
+              ${
+                !state.user
+                  ? `<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-[#F6F8F7] border-2 border-[#E2E8E5]">
+                      <div>
+                        <p class="text-sm font-bold text-[#1A2421]">¿Ya probaste este producto o servicio?</p>
+                        <p class="text-xs text-[#52605B] mt-0.5">Inicia sesión o crea una cuenta gratuita para dejar tu calificación.</p>
+                      </div>
+                      <button type="button" onclick="openAuthModal('login', 'buyer')" class="shrink-0 px-4 py-2.5 rounded-lg bg-[#007832] text-white text-sm font-bold hover:bg-[#39A900]">
+                        Ingresar para opinar
+                      </button>
+                    </div>`
+                  : isOwner
+                  ? `<div class="p-4 rounded-xl bg-[#F6F8F7] border border-[#E2E8E5] text-sm font-medium text-[#52605B]">
+                      Esta es tu propia publicación. Aquí aparecerán las reseñas que dejen los compradores.
+                    </div>`
+                  : `<form onsubmit="submitReview(event)" class="p-4 sm:p-5 rounded-xl bg-[#F6F8F7] border-2 border-[#E2E8E5] space-y-4">
+                      <div>
+                        <span class="block text-sm font-bold text-[#1A2421] mb-2">Tu calificación</span>
+                        <div class="flex items-center gap-3 flex-wrap">
+                          <div class="inline-flex items-center gap-1">
+                            ${[1, 2, 3, 4, 5]
+                              .map(
+                                (val) => `<button type="button" onclick="setReviewRating(${val})" onmouseenter="setReviewHover(${val})" onmouseleave="setReviewHover(0)" class="p-1 rounded-md hover:bg-white" aria-label="${val} estrellas">
+                                  ${starSvg(val <= activeStar, "h-6 w-6")}
+                                </button>`
+                              )
+                              .join("")}
+                          </div>
+                          <span class="px-2.5 py-1 rounded-md bg-white border border-[#E2E8E5] text-xs font-bold text-[#1A2421]">
+                            ${activeStar}/5 · ${RATING_LABELS[activeStar]}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label for="review-comment" class="block text-sm font-bold text-[#1A2421] mb-1.5">Tu comentario</label>
+                        <textarea
+                          id="review-comment"
+                          rows="3"
+                          oninput="state.reviewDraft.comment = this.value"
+                          placeholder="Cuéntale a la comunidad SENA Caldas cómo fue tu experiencia..."
+                          maxlength="500"
+                          class="w-full px-3.5 py-2.5 rounded-lg border-2 border-[#E2E8E5] bg-white text-sm text-[#1A2421] focus:border-[#39A900] focus:outline-none"
+                        >${esc(draft.comment)}</textarea>
+                      </div>
+
+                      ${draft.error ? `<p class="text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">${esc(draft.error)}</p>` : ""}
+                      ${draft.success ? `<p class="text-xs font-bold text-[#007832] bg-white border border-[#39A900] rounded-lg px-3 py-2">✓ ${esc(draft.success)}</p>` : ""}
+
+                      <div class="flex justify-end">
+                        <button type="submit" class="px-5 py-2.5 rounded-lg bg-[#39A900] text-white text-sm font-bold hover:bg-[#007832]">
+                          Publicar reseña
+                        </button>
+                      </div>
+                    </form>`
+              }
+
+              ${
+                reviews.length === 0
+                  ? `<div class="py-8 text-center rounded-xl border border-dashed border-[#E2E8E5] bg-[#F6F8F7]">
+                      <p class="text-sm font-bold text-[#1A2421]">Aún no hay reseñas para esta publicación</p>
+                      <p class="text-xs text-[#52605B] mt-1">Sé la primera persona en compartir tu opinión.</p>
+                    </div>`
+                  : `<ul class="space-y-3">
+                      ${reviews
+                        .map(
+                          (rev) => `<li class="p-4 rounded-xl border border-[#E2E8E5] bg-[#F6F8F7] space-y-2">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                              <div class="flex items-center gap-2">
+                                <span class="inline-flex h-7 w-7 items-center justify-center rounded-md bg-[#007832] text-white text-xs font-extrabold uppercase">
+                                  ${esc(rev.userName.charAt(0))}
+                                </span>
+                                <span class="text-sm font-bold text-[#1A2421]">${esc(rev.userName)}</span>
+                              </div>
+                              <div class="flex items-center gap-2">
+                                <div class="inline-flex items-center gap-0.5">
+                                  ${[1, 2, 3, 4, 5].map((n) => starSvg(n <= rev.rating, "h-3.5 w-3.5")).join("")}
+                                </div>
+                                <span class="text-xs font-medium text-[#52605B]">${esc(formatDate(rev.createdAt))}</span>
+                              </div>
+                            </div>
+                            <p class="text-sm text-[#1A2421] leading-relaxed">${esc(rev.comment)}</p>
+                          </li>`
+                        )
+                        .join("")}
+                    </ul>`
+              }
+            </section>
+          </main>
+        `;
+      }
+
+      function renderDashboardView() {
+        if (!state.user || state.user.accountType !== "seller") {
+          return `
+            <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-14 text-center space-y-4">
+              <div class="bg-white border-2 border-[#E2E8E5] rounded-xl p-8 space-y-4">
+                <h1 class="text-2xl font-extrabold text-[#1A2421]">Panel exclusivo para Vendedores SENA Caldas</h1>
+                <p class="text-sm text-[#52605B]">
+                  Inicia sesión o regístrate con tu correo institucional <strong>@soy.sena.edu.co</strong> o <strong>@sena.edu.co</strong> para publicar y administrar tus productos o servicios.
+                </p>
+                <button type="button" onclick="openAuthModal('register', 'seller')" class="px-6 py-3 rounded-lg bg-[#39A900] text-white text-sm font-extrabold hover:bg-[#007832]">
+                  Registrarme como Vendedor SENA
+                </button>
+              </div>
+            </main>
+          `;
+        }
+
+        const mine = state.listings.filter((l) => l.sellerId === state.user.uid);
+
+        return `
+          <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+            <div class="bg-white border-2 border-[#E2E8E5] rounded-xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <span class="inline-block px-2.5 py-1 rounded bg-[#E8F5E9] text-[#007832] text-xs font-extrabold uppercase">
+                  Panel de Vendedor · ${esc(state.user.senaRole)}
+                </span>
+                <h1 class="mt-2 text-2xl font-extrabold text-[#1A2421]">Mis Publicaciones</h1>
+                <p class="text-sm text-[#52605B]">
+                  ${esc(state.user.displayName)} · ${esc(state.user.email)}
+                </p>
+              </div>
+              <button type="button" onclick="openCreateForm()" class="shrink-0 px-5 py-3 rounded-lg bg-[#FC7323] text-white text-sm font-extrabold hover:bg-[#e06218]">
+                + Nueva publicación
+              </button>
+            </div>
+
+            ${
+              mine.length === 0
+                ? `<div class="bg-white border-2 border-[#E2E8E5] rounded-xl p-10 text-center space-y-3">
+                    <p class="text-lg font-extrabold text-[#1A2421]">Todavía no has publicado ningún producto o servicio</p>
+                    <p class="text-sm text-[#52605B]">Crea tu primera oferta con foto, precio en COP y tu WhatsApp para empezar a recibir clientes en Caldas.</p>
+                    <button type="button" onclick="openCreateForm()" class="mt-2 px-6 py-3 rounded-lg bg-[#39A900] text-white text-sm font-extrabold hover:bg-[#007832]">
+                      + Crear mi primera publicación
+                    </button>
+                  </div>`
+                : `<div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    ${mine
+                      .map((item) => {
+                        const { main, unit } = formatPrice(item.price, item.priceUnit);
+                        const isService = item.type === "servicio";
+                        return `
+                          <div class="bg-white border-2 border-[#E2E8E5] rounded-xl overflow-hidden flex flex-col sm:flex-row">
+                            <div class="sm:w-44 h-44 sm:h-auto shrink-0 bg-[#F6F8F7] border-b sm:border-b-0 sm:border-r border-[#E2E8E5]">
+                              <img src="${item.imageData}" alt="${esc(item.title)}" class="h-full w-full object-cover" />
+                            </div>
+                            <div class="p-4 flex-1 flex flex-col gap-2">
+                              <div class="flex items-center justify-between gap-2">
+                                <span class="px-2 py-0.5 rounded text-[11px] font-extrabold uppercase text-white ${
+                                  isService ? "bg-[#FC7323]" : "bg-[#39A900]"
+                                }">${isService ? "Servicio" : "Producto"}</span>
+                                <span class="text-xs font-semibold text-[#52605B]">📍 ${esc(item.municipality)}</span>
+                              </div>
+                              <h3 class="text-base font-extrabold text-[#1A2421] line-clamp-2">${esc(item.title)}</h3>
+                              <p class="text-lg font-extrabold text-[#007832]">${esc(main)} <span class="text-xs font-semibold text-[#52605B]">${esc(unit)}</span></p>
+                              <div class="mt-auto pt-3 border-t border-[#E2E8E5] flex items-center gap-2 flex-wrap">
+                                <button type="button" onclick="openDetail('${esc(item.id)}')" class="px-3 py-1.5 rounded-lg border border-[#E2E8E5] text-xs font-bold text-[#1A2421] hover:border-[#007832]">Ver</button>
+                                <button type="button" onclick="openEditForm('${esc(item.id)}')" class="px-3 py-1.5 rounded-lg bg-[#007832] text-white text-xs font-bold hover:bg-[#39A900]">Editar</button>
+                                <button type="button" onclick="deleteListing('${esc(item.id)}')" class="px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-700 text-xs font-bold hover:bg-red-600 hover:text-white">Eliminar</button>
+                              </div>
+                            </div>
+                          </div>
+                        `;
+                      })
+                      .join("")}
+                  </div>`
+            }
+          </main>
+        `;
+      }
+
+      function renderFormView() {
+        if (!state.user || state.user.accountType !== "seller") {
+          return renderDashboardView();
+        }
+        const f = state.formDraft;
+        const isEdit = Boolean(state.editingListingId);
+
+        return `
+          <main class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+            <button type="button" onclick="navigateTo('dashboard')" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white border-2 border-[#E2E8E5] text-sm font-bold text-[#1A2421] hover:border-[#39A900]">
+              ← Volver a Mis Publicaciones
+            </button>
+
+            <form onsubmit="submitListingForm(event)" class="bg-white border-2 border-[#E2E8E5] rounded-xl p-6 space-y-5">
+              <div class="pb-4 border-b border-[#E2E8E5]">
+                <h1 class="text-2xl font-extrabold text-[#1A2421]">
+                  ${isEdit ? "Editar publicación" : "Nueva publicación en WopuMarket"}
+                </h1>
+                <p class="text-xs font-medium text-[#52605B] mt-1">
+                  Publicando como <strong>${esc(state.user.displayName)}</strong> (${esc(state.user.senaRole)})
+                </p>
+              </div>
+
+              <div>
+                <label class="block text-xs font-extrabold uppercase text-[#1A2421] mb-1.5">Título de la oferta *</label>
+                <input
+                  required
+                  value="${esc(f.title)}"
+                  oninput="state.formDraft.title = this.value"
+                  placeholder="Ej. Café Orgánico de Manizales 500g o Clases de Excel"
+                  class="w-full px-3.5 py-2.5 rounded-lg border-2 border-[#E2E8E5] text-sm font-medium focus:border-[#39A900] focus:outline-none"
+                />
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-extrabold uppercase text-[#1A2421] mb-1.5">Tipo *</label>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="state.formDraft.type='producto';render()" class="py-2.5 rounded-lg border-2 text-sm font-bold ${
+                      f.type === "producto" ? "bg-[#39A900] text-white border-[#39A900]" : "bg-white text-[#1A2421] border-[#E2E8E5]"
+                    }">Producto</button>
+                    <button type="button" onclick="state.formDraft.type='servicio';render()" class="py-2.5 rounded-lg border-2 text-sm font-bold ${
+                      f.type === "servicio" ? "bg-[#FC7323] text-white border-[#FC7323]" : "bg-white text-[#1A2421] border-[#E2E8E5]"
+                    }">Servicio</button>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-extrabold uppercase text-[#1A2421] mb-1.5">Categoría *</label>
+                  <select onchange="state.formDraft.category = this.value" class="w-full px-3.5 py-2.5 rounded-lg border-2 border-[#E2E8E5] bg-white text-sm font-semibold">
+                    ${LISTING_CATEGORIES.map(
+                      (c) => `<option value="${esc(c)}" ${f.category === c ? "selected" : ""}>${esc(c)}</option>`
+                    ).join("")}
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label class="block text-xs font-extrabold uppercase text-[#1A2421] mb-1.5">Precio (COP)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="500"
+                    value="${esc(f.price)}"
+                    oninput="state.formDraft.price = this.value"
+                    placeholder="25000"
+                    class="w-full px-3.5 py-2.5 rounded-lg border-2 border-[#E2E8E5] text-sm font-medium focus:border-[#39A900] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-extrabold uppercase text-[#1A2421] mb-1.5">Unidad</label>
+                  <select onchange="state.formDraft.priceUnit = this.value" class="w-full px-3.5 py-2.5 rounded-lg border-2 border-[#E2E8E5] bg-white text-sm font-semibold">
+                    ${PRICE_UNITS.map(
+                      (u) => `<option value="${esc(u)}" ${f.priceUnit === u ? "selected" : ""}>${esc(u)}</option>`
+                    ).join("")}
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-extrabold uppercase text-[#1A2421] mb-1.5">Municipio (Caldas)</label>
+                  <select onchange="state.formDraft.municipality = this.value" class="w-full px-3.5 py-2.5 rounded-lg border-2 border-[#E2E8E5] bg-white text-sm font-semibold">
+                    ${CALDAS_MUNICIPALITIES.map(
+                      (m) => `<option value="${esc(m)}" ${f.municipality === m ? "selected" : ""}>${esc(m)}</option>`
+                    ).join("")}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-extrabold uppercase text-[#1A2421] mb-1.5">WhatsApp de contacto *</label>
+                <input
+                  required
+                  value="${esc(f.whatsapp)}"
+                  oninput="state.formDraft.whatsapp = this.value"
+                  placeholder="3105551234"
+                  class="w-full px-3.5 py-2.5 rounded-lg border-2 border-[#E2E8E5] text-sm font-medium focus:border-[#39A900] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label class="block text-xs font-extrabold uppercase text-[#1A2421] mb-1.5">Descripción detallada *</label>
+                <textarea
+                  required
+                  rows="4"
+                  oninput="state.formDraft.description = this.value"
+                  placeholder="Describe características, disponibilidad, horarios o detalles de entrega..."
+                  class="w-full px-3.5 py-2.5 rounded-lg border-2 border-[#E2E8E5] text-sm font-medium focus:border-[#39A900] focus:outline-none"
+                >${esc(f.description)}</textarea>
+              </div>
+
+              <!-- Image upload with Canvas compression -->
+              <div class="p-4 rounded-xl bg-[#F6F8F7] border-2 border-[#E2E8E5] space-y-3">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <label for="listing-photo-input" class="text-xs font-extrabold uppercase text-[#1A2421]">
+                    Fotografía del producto o servicio *
+                  </label>
+                  <span class="text-[11px] font-bold text-[#007832]">
+                    Compresión automática Canvas (WebP/JPEG ≤ 180 KB)
+                  </span>
+                </div>
+
+                <input
+                  id="listing-photo-input"
+                  type="file"
+                  accept="image/*"
+                  onchange="handlePhotoUpload(event)"
+                  class="block w-full text-xs font-semibold text-[#1A2421] file:mr-3 file:px-4 file:py-2 file:rounded-lg file:border-0 file:bg-[#007832] file:text-white file:font-bold hover:file:bg-[#39A900]"
+                />
+
+                ${
+                  f.compressing
+                    ? `<p class="text-xs font-bold text-[#007832]">Comprimiendo imagen...</p>`
+                    : f.imageData
+                    ? `<div class="space-y-2">
+                        <div class="aspect-[16/10] max-w-md rounded-lg overflow-hidden border-2 border-[#E2E8E5] bg-white">
+                          <img src="${f.imageData}" alt="Vista previa" class="h-full w-full object-cover" />
+                        </div>
+                        ${
+                          f.imageSizeKb
+                            ? `<p class="text-xs font-bold text-[#007832]">✓ Imagen optimizada lista (${f.imageSizeKb} KB)</p>`
+                            : ""
+                        }
+                      </div>`
+                    : `<p class="text-xs text-[#52605B]">Sube una foto real y nítida. Se optimizará automáticamente en tu navegador.</p>`
+                }
+              </div>
+
+              ${
+                f.error
+                  ? `<p class="text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">${esc(f.error)}</p>`
+                  : ""
+              }
+
+              <div class="flex items-center justify-end gap-3 pt-2">
+                <button type="button" onclick="navigateTo('dashboard')" class="px-5 py-2.5 rounded-lg border-2 border-[#E2E8E5] text-sm font-bold text-[#1A2421]">
+                  Cancelar
+                </button>
+                <button type="submit" ${f.compressing ? "disabled" : ""} class="px-6 py-2.5 rounded-lg bg-[#39A900] text-white text-sm font-extrabold hover:bg-[#007832] disabled:opacity-50">
+                  ${isEdit ? "Guardar cambios" : "Publicar ahora"}
+                </button>
+              </div>
+            </form>
+          </main>
+        `;
+      }
+
+      function renderFooter() {
+        return `
+          <footer class="bg-white border-t-2 border-[#E2E8E5] mt-16">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-8 pb-8 border-b border-[#E2E8E5]">
+                <div class="space-y-3">
+                  ${renderLogo(false)}
+                  <p class="text-sm text-[#52605B] leading-relaxed max-w-sm">
+                    Marketplace comunitario de la Regional SENA Caldas para visibilizar
+                    emprendimientos, productos locales y servicios técnicos de aprendices,
+                    instructores y docentes.
+                  </p>
+                </div>
+                <div class="space-y-3">
+                  <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#1A2421]">Navegación</h3>
+                  <ul class="space-y-2 text-sm font-medium text-[#52605B]">
+                    <li><button type="button" onclick="navigateTo('catalog')" class="hover:text-[#007832]">Explorar catálogo</button></li>
+                    <li><button type="button" onclick="handlePublishClick()" class="hover:text-[#007832]">Publicar producto o servicio</button></li>
+                    <li><button type="button" onclick="openAuthModal('login', 'seller')" class="hover:text-[#007832]">Ingresar o crear cuenta</button></li>
+                    <li><button type="button" onclick="resetDemoData()" class="hover:text-[#FC7323]">Restaurar datos de ejemplo</button></li>
+                  </ul>
+                </div>
+                <div class="space-y-3">
+                  <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#1A2421]">Comunidad SENA Caldas</h3>
+                  <p class="text-sm text-[#52605B]">
+                    Publicación exclusiva para correos institucionales
+                    <strong class="text-[#1A2421]">@soy.sena.edu.co</strong> y
+                    <strong class="text-[#1A2421]">@sena.edu.co</strong>.
+                  </p>
+                </div>
+              </div>
+              <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-medium text-[#52605B]">
+                <p>© ${new Date().getFullYear()} WopuMarket — Regional SENA Caldas. Todos los derechos reservados.</p>
+                <div class="inline-flex items-center gap-2">
+                  <span class="inline-block h-2.5 w-2.5 rounded-full bg-[#39A900]"></span>
+                  <span class="inline-block h-2.5 w-2.5 rounded-full bg-[#007832]"></span>
+                  <span class="inline-block h-2.5 w-2.5 rounded-full bg-[#FC7323]"></span>
+                  <span class="font-semibold text-[#1A2421]">Orgullo SENA Caldas</span>
+                </div>
+              </div>
+            </div>
+          </footer>
+        `;
+      }
+
+      function renderAuthModal() {
+        const m = state.authModal;
+        const root = document.getElementById("modal-root");
+        if (!m.open) {
+          root.innerHTML = "";
+          return;
+        }
+        const isReg = m.tab === "register";
+        const isSeller = m.accountType === "seller";
+
+        root.innerHTML = `
+          <div class="fixed inset-0 z-50 bg-[#1A2421]/70 flex items-center justify-center p-4" onclick="if(event.target===this) closeAuthModal()">
+            <div class="bg-white border-2 border-[#1A2421] rounded-xl w-full max-w-lg max-h-[92vh] overflow-y-auto p-6 space-y-5">
+              <div class="flex items-center justify-between gap-3 pb-3 border-b border-[#E2E8E5]">
+                ${renderLogo(true)}
+                <div class="flex-1">
+                  <h2 class="text-lg font-extrabold text-[#1A2421]">Cuenta WopuMarket</h2>
+                  <p class="text-xs font-medium text-[#52605B]">Acceso para comunidad SENA Caldas y compradores</p>
+                </div>
+                <button type="button" onclick="closeAuthModal()" class="px-2.5 py-1 rounded-lg border border-[#E2E8E5] text-sm font-bold text-[#1A2421] hover:bg-[#F6F8F7]">
+                  ✕
+                </button>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2 p-1 rounded-lg bg-[#F6F8F7] border border-[#E2E8E5]">
+                <button type="button" onclick="setAuthTab('login')" class="py-2 rounded-md text-sm font-bold ${
+                  !isReg ? "bg-[#007832] text-white" : "text-[#1A2421]"
+                }">Iniciar sesión</button>
+                <button type="button" onclick="setAuthTab('register')" class="py-2 rounded-md text-sm font-bold ${
+                  isReg ? "bg-[#007832] text-white" : "text-[#1A2421]"
+                }">Crear cuenta</button>
+              </div>
+
+              ${
+                isReg
+                  ? `<div class="grid grid-cols-2 gap-2">
+                      <button type="button" onclick="setAuthAccountType('seller')" class="p-3 rounded-lg border-2 text-left ${
+                        isSeller ? "border-[#39A900] bg-[#E8F5E9]" : "border-[#E2E8E5] bg-white"
+                      }">
+                        <p class="text-sm font-extrabold text-[#1A2421]">Vendedor SENA</p>
+                        <p class="text-[11px] font-semibold text-[#52605B]">@soy.sena.edu.co / @sena.edu.co</p>
+                      </button>
+                      <button type="button" onclick="setAuthAccountType('buyer')" class="p-3 rounded-lg border-2 text-left ${
+                        !isSeller ? "border-[#FC7323] bg-[#FFF4ED]" : "border-[#E2E8E5] bg-white"
+                      }">
+                        <p class="text-sm font-extrabold text-[#1A2421]">Comprador</p>
+                        <p class="text-[11px] font-semibold text-[#52605B]">Cualquier correo para reseñas</p>
+                      </button>
+                    </div>`
+                  : ""
+              }
+
+              <form onsubmit="submitAuthForm(event)" class="space-y-3.5">
+                ${
+                  isReg
+                    ? `<div>
+                        <label class="block text-xs font-extrabold uppercase text-[#1A2421] mb-1">Nombre completo</label>
+                        <input name="displayName" required placeholder="Ej. Camila Andrea Gómez" class="w-full px-3.5 py-2.5 rounded-lg border-2 border-[#E2E8E5] text-sm font-medium focus:border-[#39A900] focus:outline-none" />
+                      </div>`
+                    : ""
+                }
+
+                <div>
+                  <label class="block text-xs font-extrabold uppercase text-[#1A2421] mb-1">
+                    ${isReg && isSeller ? "Correo institucional SENA" : "Correo electrónico"}
+                  </label>
+                  <input name="email" type="email" required placeholder="${
+                    isReg && isSeller ? "nombre@soy.sena.edu.co" : "usuario@correo.com"
+                  }" class="w-full px-3.5 py-2.5 rounded-lg border-2 border-[#E2E8E5] text-sm font-medium focus:border-[#39A900] focus:outline-none" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-extrabold uppercase text-[#1A2421] mb-1">Contraseña</label>
+                  <input name="password" type="password" required minlength="6" placeholder="Mínimo 6 caracteres" class="w-full px-3.5 py-2.5 rounded-lg border-2 border-[#E2E8E5] text-sm font-medium focus:border-[#39A900] focus:outline-none" />
+                </div>
+
+                ${
+                  isReg && isSeller
+                    ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label class="block text-xs font-extrabold uppercase text-[#1A2421] mb-1">Rol SENA</label>
+                          <select name="senaRole" class="w-full px-3 py-2.5 rounded-lg border-2 border-[#E2E8E5] bg-white text-sm font-semibold">
+                            ${SENA_ROLES.map((r) => `<option value="${r}">${r}</option>`).join("")}
+                          </select>
+                        </div>
+                        <div>
+                          <label class="block text-xs font-extrabold uppercase text-[#1A2421] mb-1">Municipio (Caldas)</label>
+                          <select name="municipality" class="w-full px-3 py-2.5 rounded-lg border-2 border-[#E2E8E5] bg-white text-sm font-semibold">
+                            ${CALDAS_MUNICIPALITIES.map((mun) => `<option value="${esc(mun)}">${esc(mun)}</option>`).join("")}
+                          </select>
+                        </div>
+                      </div>
+                      <div>
+                        <label class="block text-xs font-extrabold uppercase text-[#1A2421] mb-1">WhatsApp de contacto</label>
+                        <input name="whatsapp" required placeholder="3105551234" class="w-full px-3.5 py-2.5 rounded-lg border-2 border-[#E2E8E5] text-sm font-medium focus:border-[#39A900] focus:outline-none" />
+                      </div>`
+                    : ""
+                }
+
+                ${
+                  m.error
+                    ? `<p class="text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">${esc(m.error)}</p>`
+                    : ""
+                }
+
+                <button type="submit" class="w-full py-3 rounded-lg bg-[#39A900] hover:bg-[#007832] text-white text-sm font-extrabold transition-colors">
+                  ${isReg ? (isSeller ? "Crear cuenta de Vendedor SENA" : "Crear cuenta de Comprador") : "Iniciar sesión"}
+                </button>
+              </form>
+            </div>
+          </div>
+        `;
+      }
+
+      function render() {
+        const app = document.getElementById("app");
+        const activeEl = document.activeElement;
+        const restoreSearchFocus = activeEl && activeEl.id === "search-input";
+        const selStart = restoreSearchFocus ? activeEl.selectionStart : null;
+
+        let mainContent = "";
+        if (state.view === "detail") mainContent = renderDetailView();
+        else if (state.view === "dashboard") mainContent = renderDashboardView();
+        else if (state.view === "form") mainContent = renderFormView();
+        else mainContent = renderCatalogView();
+
+        const toastHtml = state.toast
+          ? `<div class="fixed bottom-5 right-5 z-50 px-4 py-3 rounded-lg bg-[#1A2421] text-white border-2 border-[#39A900] text-sm font-bold">${esc(state.toast)}</div>`
+          : "";
+
+        app.innerHTML = `
+          ${renderNavbar()}
+          ${mainContent}
+          ${renderFooter()}
+          ${toastHtml}
+        `;
+
+        renderAuthModal();
+
+        if (restoreSearchFocus) {
+          const input = document.getElementById("search-input");
+          if (input) {
+            input.focus();
+            if (selStart !== null) input.setSelectionRange(selStart, selStart);
+          }
+        }
+      }
+
+      // =====================================================================
+      // ACTIONS
+      // =====================================================================
+      window.navigateTo = function (view) {
+        state.view = view;
+        if (view === "catalog") state.selectedListingId = null;
+        state.mobileMenuOpen = false;
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      };
+
+      window.handlePublishClick = function () {
+        state.mobileMenuOpen = false;
+        if (state.user && state.user.accountType === "seller") {
+          openCreateForm();
+        } else {
+          openAuthModal("register", "seller");
+        }
+      };
+
+      window.updateFilter = function (field, value) {
+        state.filters[field] = value;
+        render();
+      };
+
+      window.resetFilters = function () {
+        state.filters = { search: "", type: "", category: "", municipality: "" };
+        render();
+      };
+
+      window.openDetail = function (id) {
+        state.selectedListingId = id;
+        state.view = "detail";
+        state.reviewDraft = { rating: 5, hover: 0, comment: "", error: "", success: "" };
+        state.mobileMenuOpen = false;
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      };
+
+      window.toggleMobileMenu = function () {
+        state.mobileMenuOpen = !state.mobileMenuOpen;
+        render();
+      };
+
+      window.openAuthModal = function (tab = "login", accountType = "seller") {
+        state.mobileMenuOpen = false;
+        state.authModal = { open: true, tab, accountType, error: "" };
+        renderAuthModal();
+      };
+
+      window.closeAuthModal = function () {
+        state.authModal.open = false;
+        renderAuthModal();
+      };
+
+      window.setAuthTab = function (tab) {
+        state.authModal.tab = tab;
+        state.authModal.error = "";
+        renderAuthModal();
+      };
+
+      window.setAuthAccountType = function (accountType) {
+        state.authModal.accountType = accountType;
+        state.authModal.error = "";
+        renderAuthModal();
+      };
+
+      window.submitAuthForm = function (e) {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const email = String(fd.get("email") || "").trim().toLowerCase();
+        const password = String(fd.get("password") || "");
+        const isReg = state.authModal.tab === "register";
+        const isSeller = state.authModal.accountType === "seller";
+
+        if (isReg) {
+          if (isSeller && !isSenaEmail(email)) {
+            state.authModal.error =
+              "Para registrarte como vendedor debes usar un correo institucional @soy.sena.edu.co o @sena.edu.co.";
+            renderAuthModal();
+            return;
+          }
+          if (state.users.some((u) => u.email === email)) {
+            state.authModal.error = "Ya existe una cuenta registrada con ese correo. Inicia sesión.";
+            renderAuthModal();
+            return;
+          }
+          const newUser = {
+            uid: "user-" + Date.now(),
+            email,
+            password,
+            displayName: String(fd.get("displayName") || "").trim(),
+            accountType: isSeller ? "seller" : "buyer",
+            senaRole: isSeller ? String(fd.get("senaRole") || "Aprendiz") : "Comprador",
+            municipality: isSeller ? String(fd.get("municipality") || "Manizales") : "Manizales",
+            whatsapp: isSeller ? sanitizePhone(fd.get("whatsapp")) : "",
+          };
+          state.users.push(newUser);
+          writeStore(STORAGE_KEYS.users, state.users);
+          state.user = newUser;
+          writeStore(STORAGE_KEYS.session, newUser);
+          state.authModal.open = false;
+          if (isSeller) {
+            state.view = "dashboard";
+            showToast("¡Cuenta de Vendedor SENA creada! Ya puedes publicar.");
+          } else {
+            showToast("¡Bienvenido a WopuMarket!");
+          }
+          return;
+        }
+
+        // Login flow
+        const found = state.users.find((u) => u.email === email);
+        if (found) {
+          if (found.password !== password) {
+            state.authModal.error = "Contraseña incorrecta para esta cuenta.";
+            renderAuthModal();
+            return;
+          }
+          state.user = found;
+          writeStore(STORAGE_KEYS.session, found);
+          state.authModal.open = false;
+          showToast(`Bienvenido de nuevo, ${found.displayName}`);
+          return;
+        }
+
+        // Seamless demo login if not yet registered
+        const demoSeller = isSenaEmail(email);
+        const quickUser = {
+          uid: "user-" + email.replace(/[^a-z0-9]/g, ""),
+          email,
+          password,
+          displayName: email.split("@")[0].replace(/[._-]/g, " "),
+          accountType: demoSeller ? "seller" : "buyer",
+          senaRole: demoSeller ? "Aprendiz" : "Comprador",
+          municipality: "Manizales",
+          whatsapp: "",
+        };
+        state.users.push(quickUser);
+        writeStore(STORAGE_KEYS.users, state.users);
+        state.user = quickUser;
+        writeStore(STORAGE_KEYS.session, quickUser);
+        state.authModal.open = false;
+        showToast(`Sesión iniciada como ${quickUser.displayName}`);
+      };
+
+      window.logout = function () {
+        state.user = null;
+        localStorage.removeItem(STORAGE_KEYS.session);
+        if (state.view === "dashboard" || state.view === "form") {
+          state.view = "catalog";
+        }
+        state.mobileMenuOpen = false;
+        showToast("Sesión cerrada");
+      };
+
+      // Reviews
+      window.setReviewRating = function (val) {
+        state.reviewDraft.rating = val;
+        render();
+      };
+
+      window.setReviewHover = function (val) {
+        state.reviewDraft.hover = val;
+        render();
+      };
+
+      window.submitReview = function (e) {
+        e.preventDefault();
+        if (!state.user || !state.selectedListingId) return;
+        const listing = state.listings.find((l) => l.id === state.selectedListingId);
+        if (!listing || listing.sellerId === state.user.uid) return;
+
+        const comment = state.reviewDraft.comment.trim();
+        if (comment.length < 4) {
+          state.reviewDraft.error = "Escribe un comentario de al menos 4 caracteres.";
+          render();
+          return;
+        }
+
+        const id = state.selectedListingId;
+        if (!state.reviewsByListing[id]) state.reviewsByListing[id] = [];
+
+        // Replace existing review by same user or prepend new one
+        const existingIdx = state.reviewsByListing[id].findIndex((r) => r.userId === state.user.uid);
+        const reviewObj = {
+          id: "rev-" + Date.now(),
+          userId: state.user.uid,
+          userName: state.user.displayName,
+          rating: state.reviewDraft.rating,
+          comment,
+          createdAt: new Date().toISOString(),
+        };
+
+        if (existingIdx >= 0) {
+          state.reviewsByListing[id][existingIdx] = reviewObj;
+        } else {
+          state.reviewsByListing[id].unshift(reviewObj);
+        }
+
+        const list = state.reviewsByListing[id];
+        const avg = list.reduce((sum, r) => sum + Number(r.rating), 0) / list.length;
+        listing.ratingAverage = Number(avg.toFixed(1));
+        listing.ratingCount = list.length;
+
+        writeStore(STORAGE_KEYS.reviews, state.reviewsByListing);
+        writeStore(STORAGE_KEYS.listings, state.listings);
+
+        state.reviewDraft = {
+          rating: 5,
+          hover: 0,
+          comment: "",
+          error: "",
+          success: "¡Gracias! Tu calificación ha sido publicada.",
+        };
+        render();
+      };
+
+      // Seller CRUD
+      window.openCreateForm = function () {
+        if (!state.user || state.user.accountType !== "seller") {
+          openAuthModal("register", "seller");
+          return;
+        }
+        state.editingListingId = null;
+        state.formDraft = {
+          title: "",
+          type: "producto",
+          category: LISTING_CATEGORIES[0],
+          price: "",
+          priceUnit: "unidad",
+          municipality: state.user.municipality || "Manizales",
+          whatsapp: state.user.whatsapp || "",
+          description: "",
+          imageData: "",
+          imageSizeKb: 0,
+          compressing: false,
+          error: "",
+        };
+        state.view = "form";
+        state.mobileMenuOpen = false;
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      };
+
+      window.openEditForm = function (id) {
+        const item = state.listings.find((l) => l.id === id);
+        if (!item || !state.user || item.sellerId !== state.user.uid) return;
+        state.editingListingId = id;
+        state.formDraft = {
+          title: item.title,
+          type: item.type,
+          category: item.category,
+          price: String(item.price || ""),
+          priceUnit: item.priceUnit || "unidad",
+          municipality: item.municipality || "Manizales",
+          whatsapp: item.whatsapp || "",
+          description: item.description || "",
+          imageData: item.imageData || "",
+          imageSizeKb: 0,
+          compressing: false,
+          error: "",
+        };
+        state.view = "form";
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      };
+
+      window.handlePhotoUpload = async function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        state.formDraft.compressing = true;
+        state.formDraft.error = "";
+        render();
+        try {
+          const { dataUrl, sizeKb } = await compressImageFile(file);
+          state.formDraft.imageData = dataUrl;
+          state.formDraft.imageSizeKb = sizeKb;
+        } catch (err) {
+          state.formDraft.error = err.message || "Error al procesar la imagen.";
+        } finally {
+          state.formDraft.compressing = false;
+          render();
+        }
+      };
+
+      window.submitListingForm = function (e) {
+        e.preventDefault();
+        if (!state.user || state.user.accountType !== "seller") return;
+        const f = state.formDraft;
+        if (!f.title.trim() || !f.description.trim()) {
+          f.error = "Completa el título y la descripción.";
+          render();
+          return;
+        }
+        if (!f.imageData) {
+          f.error = "Sube una fotografía para tu publicación.";
+          render();
+          return;
+        }
+        const cleanWa = sanitizePhone(f.whatsapp);
+        if (cleanWa.length < 10) {
+          f.error = "Ingresa un número de WhatsApp válido (10 dígitos en Colombia).";
+          render();
+          return;
+        }
+
+        if (state.editingListingId) {
+          const idx = state.listings.findIndex((l) => l.id === state.editingListingId);
+          if (idx >= 0) {
+            state.listings[idx] = {
+              ...state.listings[idx],
+              title: f.title.trim(),
+              type: f.type,
+              category: f.category,
+              price: Number(f.price) || 0,
+              priceUnit: f.priceUnit,
+              municipality: f.municipality,
+              whatsapp: cleanWa,
+              description: f.description.trim(),
+              imageData: f.imageData,
+            };
+          }
+          writeStore(STORAGE_KEYS.listings, state.listings);
+          state.view = "dashboard";
+          showToast("Publicación actualizada correctamente");
+        } else {
+          const newListing = {
+            id: "listing-" + Date.now(),
+            title: f.title.trim(),
+            type: f.type,
+            category: f.category,
+            price: Number(f.price) || 0,
+            priceUnit: f.priceUnit,
+            municipality: f.municipality,
+            description: f.description.trim(),
+            imageData: f.imageData,
+            whatsapp: cleanWa,
+            sellerId: state.user.uid,
+            sellerName: state.user.displayName,
+            sellerRole: state.user.senaRole || "Aprendiz",
+            ratingAverage: 0,
+            ratingCount: 0,
+            active: true,
+            createdAt: new Date().toISOString(),
+          };
+          state.listings.unshift(newListing);
+          writeStore(STORAGE_KEYS.listings, state.listings);
+          state.view = "dashboard";
+          showToast("¡Publicación creada y visible en el catálogo!");
+        }
+      };
+
+      window.deleteListing = function (id) {
+        const item = state.listings.find((l) => l.id === id);
+        if (!item || !state.user || item.sellerId !== state.user.uid) return;
+        if (!window.confirm(`¿Seguro que deseas eliminar "${item.title}"?`)) return;
+        state.listings = state.listings.filter((l) => l.id !== id);
+        writeStore(STORAGE_KEYS.listings, state.listings);
+        showToast("Publicación eliminada");
+      };
+
+      window.resetDemoData = function () {
+        if (!window.confirm("¿Restaurar las 8 publicaciones y reseñas de ejemplo de SENA Caldas?")) return;
+        state.listings = SEED_LISTINGS.map((item) => ({ ...item }));
+        state.reviewsByListing = JSON.parse(JSON.stringify(SEED_REVIEWS));
+        writeStore(STORAGE_KEYS.listings, state.listings);
+        writeStore(STORAGE_KEYS.reviews, state.reviewsByListing);
+        state.filters = { search: "", type: "", category: "", municipality: "" };
+        state.view = "catalog";
+        state.selectedListingId = null;
+        showToast("Datos de ejemplo restaurados");
+      };
+
+      // Initial render
+      render();
+    </script>
+  </body>
+</html>
