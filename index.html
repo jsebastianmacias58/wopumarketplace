@@ -56,17 +56,50 @@
     <div id="app" class="min-h-screen flex flex-col"></div>
     <div id="modal-root"></div>
 
-    <script>
+    <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js";
+      import {
+        getAuth,
+        onAuthStateChanged,
+        createUserWithEmailAndPassword,
+        signInWithEmailAndPassword,
+        signOut,
+        sendEmailVerification,
+        updateProfile,
+      } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js";
+      import {
+        getFirestore,
+        collection,
+        doc,
+        getDoc,
+        getDocs,
+        addDoc,
+        setDoc,
+        updateDoc,
+        deleteDoc,
+        query,
+        where,
+      } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js";
+
       // =====================================================================
-      // CONSTANTS & SEED DATA (100% relative paths for GitHub Pages / file://)
+      // FIREBASE LIVE CONFIGURATION (wopumarket-sena)
       // =====================================================================
-      const STORAGE_KEYS = {
-        listings: "wopu_static_listings_v1",
-        reviews: "wopu_static_reviews_v1",
-        users: "wopu_static_users_v1",
-        session: "wopu_static_session_v1",
+      const firebaseConfig = {
+        apiKey: "AIzaSyB4I0MWQVNXMAOALvA0VdhuuO6B_qUp_vE",
+        authDomain: "wopumarket-sena.firebaseapp.com",
+        projectId: "wopumarket-sena",
+        storageBucket: "wopumarket-sena.firebasestorage.app",
+        messagingSenderId: "329968284926",
+        appId: "1:329968284926:web:05bf21b8873e65011561af",
       };
 
+      const app = initializeApp(firebaseConfig);
+      const auth = getAuth(app);
+      const db = getFirestore(app);
+
+      // =====================================================================
+      // CALDAS CONSTANTS & SHOWCASE CATALOG (Relative paths for GitHub Pages)
+      // =====================================================================
       const CALDAS_MUNICIPALITIES = [
         "Manizales", "Villamaría", "Chinchiná", "La Dorada", "Riosucio",
         "Anserma", "Salamina", "Supía", "Neira", "Pensilvania", "Palestina",
@@ -90,9 +123,10 @@
       const SENA_ROLES = ["Aprendiz", "Instructor", "Docente"];
       const PRICE_UNITS = ["unidad", "hora", "servicio", "proyecto", "kg", "a convenir"];
 
-      const SEED_LISTINGS = [
+      const SHOWCASE_LISTINGS = [
         {
           id: "seed-cafe-chinchina",
+          isShowcase: true,
           title: "Café Especial de Origen Chinchiná - Tostión Media 500g",
           type: "producto",
           category: "Alimentos y Café",
@@ -103,7 +137,7 @@
             "Café 100% arábigo cultivado en finca familiar de Chinchiná, tostado y empacado por aprendices del programa de Agroindustria y Barismo del SENA Regional Caldas. Notas dulces a panela y chocolate.",
           imageData: "./images/cafe-chinchina.jpg",
           whatsapp: "573105551001",
-          sellerId: "demo-seller-1",
+          sellerId: "showcase-seller-1",
           sellerName: "Camila Andrea Gómez",
           sellerRole: "Aprendiz",
           ratingAverage: 5.0,
@@ -113,6 +147,7 @@
         },
         {
           id: "seed-web-manizales",
+          isShowcase: true,
           title: "Desarrollo de Sitios Web y Tiendas Online para Emprendimientos",
           type: "servicio",
           category: "Tecnología y Software",
@@ -123,7 +158,7 @@
             "Diseño y programación de páginas web responsivas en React y Tailwind CSS para negocios locales de Caldas. Incluye botón de WhatsApp, catálogo de productos y optimización para celulares.",
           imageData: "./images/web-manizales.jpg",
           whatsapp: "573115551002",
-          sellerId: "demo-seller-2",
+          sellerId: "showcase-seller-2",
           sellerName: "Mateo Valencia Ríos",
           sellerRole: "Aprendiz",
           ratingAverage: 5.0,
@@ -133,6 +168,7 @@
         },
         {
           id: "seed-sombrero-aguadas",
+          isShowcase: true,
           title: "Sombrero Aguadeño Artesanal en Palma de Iraca",
           type: "producto",
           category: "Artesanías",
@@ -143,7 +179,7 @@
             "Auténtico sombrero aguadeño tejido a mano en fibra natural de palma de iraca, elaborado en colaboración con talleres artesanales vinculados al SENA Caldas. Disponible en varias tallas.",
           imageData: "./images/sombrero-aguadas.jpg",
           whatsapp: "573125551003",
-          sellerId: "demo-seller-3",
+          sellerId: "showcase-seller-3",
           sellerName: "Lucía Fernanda Orozco",
           sellerRole: "Instructor",
           ratingAverage: 5.0,
@@ -153,6 +189,7 @@
         },
         {
           id: "seed-identidad-villamaria",
+          isShowcase: true,
           title: "Diseño de Logotipo e Identidad Visual para Redes Sociales",
           type: "servicio",
           category: "Diseño y Multimedia",
@@ -163,7 +200,7 @@
             "Creación de logotipo en vectores (SVG/PNG), paleta de colores, tipografía y 6 plantillas editables para Instagram y WhatsApp Business. Entrega rápida con dos rondas de ajustes.",
           imageData: "./images/identidad-villamaria.jpg",
           whatsapp: "573135551004",
-          sellerId: "demo-seller-4",
+          sellerId: "showcase-seller-4",
           sellerName: "Sofía Marín Quintero",
           sellerRole: "Aprendiz",
           ratingAverage: 4.0,
@@ -173,6 +210,7 @@
         },
         {
           id: "seed-mantenimiento-ladorada",
+          isShowcase: true,
           title: "Mantenimiento Preventivo y Formateo de Portátiles y PC",
           type: "servicio",
           category: "Mantenimiento y Reparación",
@@ -183,7 +221,7 @@
             "Limpieza interna, cambio de pasta térmica, optimización de sistema operativo, respaldo de archivos e instalación de software académico. Servicio a domicilio en La Dorada.",
           imageData: "./images/mantenimiento-ladorada.jpg",
           whatsapp: "573145551005",
-          sellerId: "demo-seller-5",
+          sellerId: "showcase-seller-5",
           sellerName: "Andrés Felipe Cardona",
           sellerRole: "Aprendiz",
           ratingAverage: 5.0,
@@ -193,6 +231,7 @@
         },
         {
           id: "seed-tutorias-manizales",
+          isShowcase: true,
           title: "Tutorías Personalizadas de JavaScript, Python y Bases de Datos",
           type: "servicio",
           category: "Asesorías y Tutorías",
@@ -203,7 +242,7 @@
             "Clases prácticas presenciales en Manizales o virtuales para aprendices y estudiantes universitarios. Preparación de proyectos formativos, lógica de programación y SQL.",
           imageData: "./images/tutorias-manizales.jpg",
           whatsapp: "573155551006",
-          sellerId: "demo-seller-6",
+          sellerId: "showcase-seller-6",
           sellerName: "Carlos Eduardo Mejía",
           sellerRole: "Docente",
           ratingAverage: 5.0,
@@ -213,6 +252,7 @@
         },
         {
           id: "seed-miel-riosucio",
+          isShowcase: true,
           title: "Miel de Abejas Pura Multifloral y Panela Pulverizada 1kg",
           type: "producto",
           category: "Agroindustria",
@@ -223,7 +263,7 @@
             "Combo agroindustrial del occidente caldense: miel 100% pura cosechada de manera sostenible y panela orgánica pulverizada sin conservantes. Ideal para hogares y cafeterías.",
           imageData: "./images/miel-riosucio.jpg",
           whatsapp: "573165551007",
-          sellerId: "demo-seller-7",
+          sellerId: "showcase-seller-7",
           sellerName: "Jhonatan David Tapasco",
           sellerRole: "Aprendiz",
           ratingAverage: 5.0,
@@ -233,6 +273,7 @@
         },
         {
           id: "seed-confeccion-salamina",
+          isShowcase: true,
           title: "Camisetas Polo y Dotación Bordada para Emprendimientos",
           type: "producto",
           category: "Confección y Moda",
@@ -243,7 +284,7 @@
             "Confección sobre medidas de camisetas polo en algodón piqué y delantales para cafeterías o negocios locales. Posibilidad de bordado personalizado desde 6 unidades.",
           imageData: "./images/confeccion-salamina.jpg",
           whatsapp: "573175551008",
-          sellerId: "demo-seller-8",
+          sellerId: "showcase-seller-8",
           sellerName: "Valentina Ospina Arias",
           sellerRole: "Instructor",
           ratingAverage: 0,
@@ -253,11 +294,11 @@
         },
       ];
 
-      const SEED_REVIEWS = {
+      const SHOWCASE_REVIEWS = {
         "seed-cafe-chinchina": [
           {
             id: "rev-1",
-            userId: "seed-buyer-1",
+            userId: "showcase-buyer-1",
             userName: "Laura Daniela Arias",
             rating: 5,
             comment: "Aroma increíble y tostión perfecta. Lo pedí por WhatsApp y llegó súper rápido en Manizales.",
@@ -265,7 +306,7 @@
           },
           {
             id: "rev-2",
-            userId: "seed-buyer-2",
+            userId: "showcase-buyer-2",
             userName: "Julián Andrés Morales",
             rating: 5,
             comment: "Excelente café caldense, se nota el trabajo de los aprendices del SENA.",
@@ -275,7 +316,7 @@
         "seed-web-manizales": [
           {
             id: "rev-3",
-            userId: "seed-buyer-3",
+            userId: "showcase-buyer-3",
             userName: "Diana Patricia Zuluaga",
             rating: 5,
             comment: "Mateo nos entregó la tienda lista para vender por WhatsApp en menos de una semana. Muy recomendado.",
@@ -283,7 +324,7 @@
           },
           {
             id: "rev-4",
-            userId: "seed-buyer-4",
+            userId: "showcase-buyer-4",
             userName: "Sebastián Giraldo",
             rating: 5,
             comment: "Diseño limpio y rápido en celular, justo lo que necesitaba nuestro emprendimiento.",
@@ -293,7 +334,7 @@
         "seed-sombrero-aguadas": [
           {
             id: "rev-5",
-            userId: "seed-buyer-5",
+            userId: "showcase-buyer-5",
             userName: "María Alejandra López",
             rating: 5,
             comment: "Acabado artesanal impecable, orgullo total de Aguadas y Caldas.",
@@ -303,7 +344,7 @@
         "seed-identidad-villamaria": [
           {
             id: "rev-6",
-            userId: "seed-buyer-6",
+            userId: "showcase-buyer-6",
             userName: "Camilo Ernesto Parra",
             rating: 4,
             comment: "Muy buenas propuestas de logo y plantillas prácticas para Instagram.",
@@ -313,7 +354,7 @@
         "seed-mantenimiento-ladorada": [
           {
             id: "rev-7",
-            userId: "seed-buyer-7",
+            userId: "showcase-buyer-7",
             userName: "Jorge Iván Ramírez",
             rating: 5,
             comment: "Dejó mi portátil funcionando como nuevo y con respaldo completo.",
@@ -323,7 +364,7 @@
         "seed-tutorias-manizales": [
           {
             id: "rev-8",
-            userId: "seed-buyer-8",
+            userId: "showcase-buyer-8",
             userName: "Nicolás Henao",
             rating: 5,
             comment: "Explicaciones muy claras en SQL y JavaScript, me ayudó a sacar adelante el proyecto formativo.",
@@ -333,7 +374,7 @@
         "seed-miel-riosucio": [
           {
             id: "rev-9",
-            userId: "seed-buyer-9",
+            userId: "showcase-buyer-9",
             userName: "Paola Andrea Castro",
             rating: 5,
             comment: "Miel pura deliciosa y la panela pulverizada es excelente para el café.",
@@ -343,56 +384,25 @@
       };
 
       // =====================================================================
-      // LOCALSTORAGE HELPERS
-      // =====================================================================
-      function readStore(key, fallback) {
-        try {
-          const raw = localStorage.getItem(key);
-          if (!raw) return fallback;
-          return JSON.parse(raw);
-        } catch {
-          return fallback;
-        }
-      }
-
-      function writeStore(key, value) {
-        try {
-          localStorage.setItem(key, JSON.stringify(value));
-        } catch {
-          // Ignore quota errors gracefully
-        }
-      }
-
-      function loadInitialListings() {
-        const stored = readStore(STORAGE_KEYS.listings, null);
-        if (Array.isArray(stored) && stored.length > 0) return stored;
-        const seeded = SEED_LISTINGS.map((item) => ({ ...item }));
-        writeStore(STORAGE_KEYS.listings, seeded);
-        return seeded;
-      }
-
-      function loadInitialReviews() {
-        const stored = readStore(STORAGE_KEYS.reviews, null);
-        if (stored && typeof stored === "object") return stored;
-        const seeded = JSON.parse(JSON.stringify(SEED_REVIEWS));
-        writeStore(STORAGE_KEYS.reviews, seeded);
-        return seeded;
-      }
-
-      // =====================================================================
-      // STATE
+      // APPLICATION STATE
       // =====================================================================
       const state = {
         view: "catalog", // "catalog" | "detail" | "dashboard" | "form"
-        listings: loadInitialListings(),
-        reviewsByListing: loadInitialReviews(),
-        users: readStore(STORAGE_KEYS.users, []),
-        user: readStore(STORAGE_KEYS.session, null),
+        authReady: false,
+        user: null, // Firebase Auth user
+        userProfile: null, // Firestore users/{uid}
+        cloudListings: [], // Real Firestore active listings
+        sellerListings: [], // Current seller's own Firestore listings
+        loadingCatalog: true,
+        loadingSellerListings: false,
+        reviewsCache: {}, // listingId -> reviews[]
+        loadingReviews: false,
         filters: { search: "", type: "", category: "", municipality: "" },
         selectedListingId: null,
         editingListingId: null,
         mobileMenuOpen: false,
-        reviewDraft: { rating: 5, hover: 0, comment: "", error: "", success: "" },
+        verificationBusy: false,
+        reviewDraft: { rating: 5, hover: 0, comment: "", submitting: false, error: "", success: "" },
         formDraft: {
           title: "",
           type: "producto",
@@ -405,16 +415,20 @@
           imageData: "",
           imageSizeKb: 0,
           compressing: false,
+          saving: false,
           error: "",
         },
         authModal: {
           open: false,
           tab: "login", // "login" | "register"
           accountType: "seller", // "seller" | "buyer"
+          submitting: false,
           error: "",
+          info: "",
         },
         toast: "",
       };
+      window.state = state;
 
       const copFormatter = new Intl.NumberFormat("es-CO", {
         style: "currency",
@@ -430,6 +444,9 @@
         5: "Excelente",
       };
 
+      // =====================================================================
+      // UTILITIES
+      // =====================================================================
       function esc(str) {
         return String(str ?? "")
           .replace(/&/g, "&amp;")
@@ -450,13 +467,23 @@
         };
       }
 
-      function formatDate(iso) {
+      function toMillis(val) {
+        if (!val) return 0;
+        if (typeof val?.toMillis === "function") return val.toMillis();
+        if (typeof val?.toDate === "function") return val.toDate().getTime();
+        const t = new Date(val).getTime();
+        return Number.isNaN(t) ? 0 : t;
+      }
+
+      function formatDate(val) {
+        const ms = toMillis(val);
+        if (!ms) return "";
         try {
           return new Intl.DateTimeFormat("es-CO", {
             day: "numeric",
             month: "short",
             year: "numeric",
-          }).format(new Date(iso));
+          }).format(new Date(ms));
         } catch {
           return "";
         }
@@ -479,6 +506,30 @@
         return `https://wa.me/${clean}?text=${encodeURIComponent(msg)}`;
       }
 
+      function translateFirebaseError(err) {
+        const code = err?.code || "";
+        switch (code) {
+          case "auth/email-already-in-use":
+            return "Este correo ya está registrado en WopuMarket. Inicia sesión o usa otro correo.";
+          case "auth/invalid-credential":
+          case "auth/wrong-password":
+          case "auth/user-not-found":
+            return "Correo o contraseña incorrectos. Verifica tus datos e intenta de nuevo.";
+          case "auth/weak-password":
+            return "La contraseña es muy débil. Usa al menos 6 caracteres.";
+          case "auth/invalid-email":
+            return "El formato del correo electrónico no es válido.";
+          case "auth/too-many-requests":
+            return "Demasiados intentos seguidos. Espera unos minutos e intenta de nuevo.";
+          case "auth/network-request-failed":
+            return "Error de conexión. Verifica tu acceso a internet e intenta nuevamente.";
+          case "permission-denied":
+            return "No tienes permiso para realizar esta acción. Si eres vendedor SENA, verifica tu correo institucional primero.";
+          default:
+            return err?.message || "Ocurrió un error inesperado. Intenta de nuevo.";
+        }
+      }
+
       function showToast(msg) {
         state.toast = msg;
         render();
@@ -487,7 +538,20 @@
             state.toast = "";
             render();
           }
-        }, 3500);
+        }, 4000);
+      }
+
+      function getAllCatalogListings() {
+        return [...state.cloudListings, ...SHOWCASE_LISTINGS];
+      }
+
+      function findListingById(id) {
+        return (
+          state.cloudListings.find((l) => l.id === id) ||
+          state.sellerListings.find((l) => l.id === id) ||
+          SHOWCASE_LISTINGS.find((l) => l.id === id) ||
+          null
+        );
       }
 
       // =====================================================================
@@ -553,6 +617,120 @@
       }
 
       // =====================================================================
+      // FIRESTORE DATA LOADERS
+      // =====================================================================
+      async function loadCatalogFromFirestore() {
+        state.loadingCatalog = true;
+        render();
+        try {
+          const q = query(collection(db, "listings"), where("active", "==", true));
+          const snap = await getDocs(q);
+          const items = snap.docs.map((d) => ({
+            id: d.id,
+            isShowcase: false,
+            ...d.data(),
+          }));
+          items.sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
+          state.cloudListings = items;
+        } catch (err) {
+          console.error("Error cargando catálogo Firestore:", err);
+        } finally {
+          state.loadingCatalog = false;
+          render();
+        }
+      }
+
+      async function loadSellerListingsFromFirestore(uid) {
+        if (!uid) {
+          state.sellerListings = [];
+          return;
+        }
+        state.loadingSellerListings = true;
+        render();
+        try {
+          const q = query(collection(db, "listings"), where("sellerId", "==", uid));
+          const snap = await getDocs(q);
+          const items = snap.docs.map((d) => ({
+            id: d.id,
+            isShowcase: false,
+            ...d.data(),
+          }));
+          items.sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
+          state.sellerListings = items;
+        } catch (err) {
+          console.error("Error cargando publicaciones del vendedor:", err);
+        } finally {
+          state.loadingSellerListings = false;
+          render();
+        }
+      }
+
+      async function loadReviewsForListing(listing) {
+        if (!listing) return;
+        if (listing.isShowcase) {
+          state.reviewsCache[listing.id] = SHOWCASE_REVIEWS[listing.id] || [];
+          render();
+          return;
+        }
+        state.loadingReviews = true;
+        render();
+        try {
+          const snap = await getDocs(collection(db, "listings", listing.id, "reviews"));
+          const revs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          revs.sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
+          state.reviewsCache[listing.id] = revs;
+        } catch (err) {
+          console.error("Error cargando reseñas:", err);
+          state.reviewsCache[listing.id] = [];
+        } finally {
+          state.loadingReviews = false;
+          render();
+        }
+      }
+
+      async function loadUserProfile(firebaseUser) {
+        if (!firebaseUser) {
+          state.userProfile = null;
+          return;
+        }
+        try {
+          const snap = await getDoc(doc(db, "users", firebaseUser.uid));
+          if (snap.exists()) {
+            state.userProfile = snap.data();
+          } else {
+            const sena = isSenaEmail(firebaseUser.email);
+            state.userProfile = {
+              uid: firebaseUser.uid,
+              displayName: firebaseUser.displayName || firebaseUser.email.split("@")[0],
+              email: firebaseUser.email,
+              accountType: sena ? "seller" : "buyer",
+              senaRole: sena ? "Aprendiz" : null,
+              municipality: "Manizales",
+              whatsapp: "",
+            };
+          }
+        } catch (err) {
+          console.error("Error cargando perfil:", err);
+        }
+      }
+
+      // Listen to live Firebase Auth state
+      onAuthStateChanged(auth, async (firebaseUser) => {
+        state.user = firebaseUser || null;
+        if (firebaseUser) {
+          await loadUserProfile(firebaseUser);
+          if (state.userProfile?.accountType === "seller") {
+            loadSellerListingsFromFirestore(firebaseUser.uid);
+          }
+        } else {
+          state.userProfile = null;
+          state.sellerListings = [];
+        }
+        state.authReady = true;
+        render();
+      });
+
+      // =====================================================================
       // SVG ASSETS
       // =====================================================================
       function renderLogo(compact = false) {
@@ -599,7 +777,11 @@
       // =====================================================================
       function renderNavbar() {
         const user = state.user;
-        const isSeller = user && user.accountType === "seller";
+        const profile = state.userProfile;
+        const isSeller = profile?.accountType === "seller";
+        const displayName = profile?.displayName || user?.displayName || user?.email || "Usuario";
+        const roleLabel = profile?.senaRole || (isSeller ? "Vendedor SENA" : "Comprador");
+
         const navBtn = (targetView, label) => {
           const active = state.view === targetView;
           return `<button type="button" onclick="navigateTo('${targetView}')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors ${
@@ -609,18 +791,6 @@
 
         return `
           <header class="sticky top-0 z-40 bg-white border-b-2 border-[#E2E8E5]">
-            <div class="bg-[#1A2421] text-white px-4 py-2 text-xs sm:text-sm">
-              <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center">
-                <span>
-                  <strong class="font-bold text-[#FC7323]">Modo local activo:</strong>
-                  publicaciones, cuentas y reseñas se guardan en este navegador.
-                </span>
-                <button type="button" onclick="resetDemoData()" class="underline font-bold text-[#B9F39C] hover:text-white">
-                  Restaurar datos de ejemplo
-                </button>
-              </div>
-            </div>
-
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
               <div class="flex items-center justify-between h-16 sm:h-18 gap-4">
                 <button type="button" onclick="navigateTo('catalog')" class="shrink-0 text-left" aria-label="Ir al inicio de WopuMarket">
@@ -647,11 +817,11 @@
                       ? `<div class="flex items-center gap-2.5">
                           <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#F6F8F7] border border-[#E2E8E5]">
                             <span class="inline-flex h-7 w-7 items-center justify-center rounded-md bg-[#007832] text-white text-xs font-extrabold uppercase">
-                              ${esc(user.displayName.charAt(0))}
+                              ${esc(displayName.charAt(0))}
                             </span>
                             <div class="leading-tight max-w-[160px]">
-                              <p class="text-xs font-bold text-[#1A2421] truncate">${esc(user.displayName)}</p>
-                              <p class="text-[11px] font-semibold text-[#52605B] truncate">${esc(user.senaRole || "Comprador")}</p>
+                              <p class="text-xs font-bold text-[#1A2421] truncate">${esc(displayName)}</p>
+                              <p class="text-[11px] font-semibold text-[#52605B] truncate">${esc(roleLabel)}</p>
                             </div>
                           </div>
                           <button type="button" onclick="logout()" class="px-3 py-2 rounded-lg border border-[#E2E8E5] bg-white text-sm font-semibold text-[#1A2421] hover:border-[#1A2421] hover:bg-[#F6F8F7]">
@@ -676,8 +846,8 @@
                     ${
                       user
                         ? `<div class="p-3 rounded-lg bg-[#F6F8F7] border border-[#E2E8E5]">
-                            <p class="text-sm font-bold text-[#1A2421]">${esc(user.displayName)}</p>
-                            <p class="text-xs font-semibold text-[#52605B]">${esc(user.senaRole || "Comprador")} · ${esc(user.email)}</p>
+                            <p class="text-sm font-bold text-[#1A2421]">${esc(displayName)}</p>
+                            <p class="text-xs font-semibold text-[#52605B]">${esc(roleLabel)} · ${esc(user.email)}</p>
                           </div>`
                         : ""
                     }
@@ -752,7 +922,7 @@
 
       function getFilteredListings() {
         const q = state.filters.search.trim().toLowerCase();
-        return state.listings.filter((item) => {
+        return getAllCatalogListings().filter((item) => {
           if (item.active === false) return false;
           if (state.filters.type && item.type !== state.filters.type) return false;
           if (state.filters.category && item.category !== state.filters.category) return false;
@@ -917,6 +1087,12 @@
             ${renderFilterBar(filtered.length)}
 
             ${
+              state.loadingCatalog && state.cloudListings.length === 0
+                ? `<div class="text-xs font-bold text-[#007832]">Sincronizando publicaciones recientes de la Regional Caldas...</div>`
+                : ""
+            }
+
+            ${
               filtered.length === 0
                 ? `<div class="bg-white border-2 border-[#E2E8E5] rounded-xl p-10 text-center space-y-3">
                     <p class="text-lg font-extrabold text-[#1A2421]">No encontramos publicaciones con esos filtros</p>
@@ -934,16 +1110,18 @@
       }
 
       function renderDetailView() {
-        const item = state.listings.find((l) => l.id === state.selectedListingId);
+        const item = findListingById(state.selectedListingId);
         if (!item) return renderCatalogView();
 
         const isService = item.type === "servicio";
         const { main, unit } = formatPrice(item.price, item.priceUnit);
-        const reviews = state.reviewsByListing[item.id] || [];
+        const reviews = item.isShowcase
+          ? SHOWCASE_REVIEWS[item.id] || []
+          : state.reviewsCache[item.id] || [];
         const waUrl = buildWhatsAppUrl(item.whatsapp, item.title, item.sellerName);
         const draft = state.reviewDraft;
         const activeStar = draft.hover || draft.rating;
-        const isOwner = Boolean(state.user && state.user.uid === item.sellerId);
+        const isOwner = Boolean(state.user && !item.isShowcase && state.user.uid === item.sellerId);
 
         return `
           <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
@@ -1018,13 +1196,13 @@
                   <p class="text-xs font-extrabold uppercase tracking-wider text-[#52605B]">Vendedor SENA Caldas</p>
                   <div class="flex items-center gap-3">
                     <span class="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-[#007832] text-white text-base font-extrabold uppercase">
-                      ${esc(item.sellerName.charAt(0))}
+                      ${esc((item.sellerName || "S").charAt(0))}
                     </span>
                     <div>
                       <p class="text-base font-extrabold text-[#1A2421]">${esc(item.sellerName)}</p>
                       <div class="flex items-center gap-2 mt-0.5 flex-wrap">
                         <span class="px-2 py-0.5 rounded bg-[#F6F8F7] border border-[#E2E8E5] text-xs font-bold text-[#007832]">
-                          ${esc(item.sellerRole)}
+                          ${esc(item.sellerRole || "Comunidad SENA")}
                         </span>
                         <span class="text-xs font-bold text-[#39A900]">✓ Correo SENA verificado</span>
                       </div>
@@ -1047,7 +1225,11 @@
               </div>
 
               ${
-                !state.user
+                item.isShowcase
+                  ? `<div class="p-4 rounded-xl bg-[#F6F8F7] border border-[#E2E8E5] text-xs font-semibold text-[#52605B]">
+                      Esta es una publicación destacada del catálogo inicial Regional SENA Caldas. Podrás calificar y comentar en todas las publicaciones creadas por vendedores verificados.
+                    </div>`
+                  : !state.user
                   ? `<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-[#F6F8F7] border-2 border-[#E2E8E5]">
                       <div>
                         <p class="text-sm font-bold text-[#1A2421]">¿Ya probaste este producto o servicio?</p>
@@ -1096,15 +1278,17 @@
                       ${draft.success ? `<p class="text-xs font-bold text-[#007832] bg-white border border-[#39A900] rounded-lg px-3 py-2">✓ ${esc(draft.success)}</p>` : ""}
 
                       <div class="flex justify-end">
-                        <button type="submit" class="px-5 py-2.5 rounded-lg bg-[#39A900] text-white text-sm font-bold hover:bg-[#007832]">
-                          Publicar reseña
+                        <button type="submit" ${draft.submitting ? "disabled" : ""} class="px-5 py-2.5 rounded-lg bg-[#39A900] text-white text-sm font-bold hover:bg-[#007832] disabled:opacity-60">
+                          ${draft.submitting ? "Publicando..." : "Publicar reseña"}
                         </button>
                       </div>
                     </form>`
               }
 
               ${
-                reviews.length === 0
+                state.loadingReviews
+                  ? `<div class="py-6 text-center text-sm font-semibold text-[#52605B]">Cargando reseñas...</div>`
+                  : reviews.length === 0
                   ? `<div class="py-8 text-center rounded-xl border border-dashed border-[#E2E8E5] bg-[#F6F8F7]">
                       <p class="text-sm font-bold text-[#1A2421]">Aún no hay reseñas para esta publicación</p>
                       <p class="text-xs text-[#52605B] mt-1">Sé la primera persona en compartir tu opinión.</p>
@@ -1116,9 +1300,9 @@
                             <div class="flex items-center justify-between gap-2 flex-wrap">
                               <div class="flex items-center gap-2">
                                 <span class="inline-flex h-7 w-7 items-center justify-center rounded-md bg-[#007832] text-white text-xs font-extrabold uppercase">
-                                  ${esc(rev.userName.charAt(0))}
+                                  ${esc((rev.userName || "U").charAt(0))}
                                 </span>
-                                <span class="text-sm font-bold text-[#1A2421]">${esc(rev.userName)}</span>
+                                <span class="text-sm font-bold text-[#1A2421]">${esc(rev.userName || "Usuario")}</span>
                               </div>
                               <div class="flex items-center gap-2">
                                 <div class="inline-flex items-center gap-0.5">
@@ -1138,8 +1322,33 @@
         `;
       }
 
+      function renderEmailVerificationBanner() {
+        return `
+          <div class="bg-[#FFF4ED] border-2 border-[#FC7323] rounded-xl p-5 space-y-3">
+            <div class="space-y-1">
+              <p class="text-sm font-extrabold text-[#1A2421]">
+                Verifica tu correo institucional SENA para publicar
+              </p>
+              <p class="text-xs sm:text-sm text-[#52605B] leading-relaxed">
+                Enviamos un enlace de verificación a <strong class="text-[#1A2421]">${esc(state.user?.email)}</strong>.
+                Abre ese correo (revisa también Spam o Correo no deseado), haz clic en el enlace y luego presiona <strong>"Ya verifiqué mi correo"</strong>.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button type="button" onclick="resendVerificationEmail()" ${state.verificationBusy ? "disabled" : ""} class="px-4 py-2 rounded-lg bg-[#FC7323] text-white text-xs sm:text-sm font-bold hover:bg-[#e06218] disabled:opacity-60">
+                Reenviar correo de verificación
+              </button>
+              <button type="button" onclick="checkEmailVerified()" ${state.verificationBusy ? "disabled" : ""} class="px-4 py-2 rounded-lg bg-[#007832] text-white text-xs sm:text-sm font-bold hover:bg-[#39A900] disabled:opacity-60">
+                Ya verifiqué mi correo
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
       function renderDashboardView() {
-        if (!state.user || state.user.accountType !== "seller") {
+        const profile = state.userProfile;
+        if (!state.user || profile?.accountType !== "seller") {
           return `
             <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-14 text-center space-y-4">
               <div class="bg-white border-2 border-[#E2E8E5] rounded-xl p-8 space-y-4">
@@ -1155,31 +1364,38 @@
           `;
         }
 
-        const mine = state.listings.filter((l) => l.sellerId === state.user.uid);
+        const isVerified = Boolean(state.user.emailVerified);
+        const mine = state.sellerListings;
 
         return `
           <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
             <div class="bg-white border-2 border-[#E2E8E5] rounded-xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <span class="inline-block px-2.5 py-1 rounded bg-[#E8F5E9] text-[#007832] text-xs font-extrabold uppercase">
-                  Panel de Vendedor · ${esc(state.user.senaRole)}
+                  Panel de Vendedor · ${esc(profile.senaRole || "Comunidad SENA")}
                 </span>
                 <h1 class="mt-2 text-2xl font-extrabold text-[#1A2421]">Mis Publicaciones</h1>
                 <p class="text-sm text-[#52605B]">
-                  ${esc(state.user.displayName)} · ${esc(state.user.email)}
+                  ${esc(profile.displayName || state.user.displayName)} · ${esc(state.user.email)}
                 </p>
               </div>
-              <button type="button" onclick="openCreateForm()" class="shrink-0 px-5 py-3 rounded-lg bg-[#FC7323] text-white text-sm font-extrabold hover:bg-[#e06218]">
+              <button type="button" onclick="openCreateForm()" ${!isVerified ? "disabled" : ""} class="shrink-0 px-5 py-3 rounded-lg bg-[#FC7323] text-white text-sm font-extrabold hover:bg-[#e06218] disabled:opacity-50 disabled:cursor-not-allowed">
                 + Nueva publicación
               </button>
             </div>
 
+            ${!isVerified ? renderEmailVerificationBanner() : ""}
+
             ${
-              mine.length === 0
+              state.loadingSellerListings
+                ? `<div class="bg-white border-2 border-[#E2E8E5] rounded-xl p-8 text-center text-sm font-bold text-[#52605B]">
+                    Cargando tus publicaciones...
+                  </div>`
+                : mine.length === 0
                 ? `<div class="bg-white border-2 border-[#E2E8E5] rounded-xl p-10 text-center space-y-3">
                     <p class="text-lg font-extrabold text-[#1A2421]">Todavía no has publicado ningún producto o servicio</p>
-                    <p class="text-sm text-[#52605B]">Crea tu primera oferta con foto, precio en COP y tu WhatsApp para empezar a recibir clientes en Caldas.</p>
-                    <button type="button" onclick="openCreateForm()" class="mt-2 px-6 py-3 rounded-lg bg-[#39A900] text-white text-sm font-extrabold hover:bg-[#007832]">
+                    <p class="text-sm text-[#52605B]">Crea tu primera oferta con foto, precio en COP y tu WhatsApp para que toda la comunidad de Caldas la vea en vivo.</p>
+                    <button type="button" onclick="openCreateForm()" ${!isVerified ? "disabled" : ""} class="mt-2 px-6 py-3 rounded-lg bg-[#39A900] text-white text-sm font-extrabold hover:bg-[#007832] disabled:opacity-50 disabled:cursor-not-allowed">
                       + Crear mi primera publicación
                     </button>
                   </div>`
@@ -1219,9 +1435,21 @@
       }
 
       function renderFormView() {
-        if (!state.user || state.user.accountType !== "seller") {
+        const profile = state.userProfile;
+        if (!state.user || profile?.accountType !== "seller") {
           return renderDashboardView();
         }
+        if (!state.user.emailVerified) {
+          return `
+            <main class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+              <button type="button" onclick="navigateTo('dashboard')" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white border-2 border-[#E2E8E5] text-sm font-bold text-[#1A2421]">
+                ← Volver a Mis Publicaciones
+              </button>
+              ${renderEmailVerificationBanner()}
+            </main>
+          `;
+        }
+
         const f = state.formDraft;
         const isEdit = Boolean(state.editingListingId);
 
@@ -1237,7 +1465,7 @@
                   ${isEdit ? "Editar publicación" : "Nueva publicación en WopuMarket"}
                 </h1>
                 <p class="text-xs font-medium text-[#52605B] mt-1">
-                  Publicando como <strong>${esc(state.user.displayName)}</strong> (${esc(state.user.senaRole)})
+                  Publicando como <strong>${esc(profile.displayName || state.user.displayName)}</strong> (${esc(profile.senaRole || "Vendedor SENA")})
                 </p>
               </div>
 
@@ -1256,10 +1484,10 @@
                 <div>
                   <label class="block text-xs font-extrabold uppercase text-[#1A2421] mb-1.5">Tipo *</label>
                   <div class="grid grid-cols-2 gap-2">
-                    <button type="button" onclick="state.formDraft.type='producto';render()" class="py-2.5 rounded-lg border-2 text-sm font-bold ${
+                    <button type="button" onclick="setFormType('producto')" class="py-2.5 rounded-lg border-2 text-sm font-bold ${
                       f.type === "producto" ? "bg-[#39A900] text-white border-[#39A900]" : "bg-white text-[#1A2421] border-[#E2E8E5]"
                     }">Producto</button>
-                    <button type="button" onclick="state.formDraft.type='servicio';render()" class="py-2.5 rounded-lg border-2 text-sm font-bold ${
+                    <button type="button" onclick="setFormType('servicio')" class="py-2.5 rounded-lg border-2 text-sm font-bold ${
                       f.type === "servicio" ? "bg-[#FC7323] text-white border-[#FC7323]" : "bg-white text-[#1A2421] border-[#E2E8E5]"
                     }">Servicio</button>
                   </div>
@@ -1337,7 +1565,7 @@
                     Fotografía del producto o servicio *
                   </label>
                   <span class="text-[11px] font-bold text-[#007832]">
-                    Compresión automática Canvas (WebP/JPEG ≤ 180 KB)
+                    Optimización automática (WebP/JPEG ≤ 180 KB)
                   </span>
                 </div>
 
@@ -1377,8 +1605,8 @@
                 <button type="button" onclick="navigateTo('dashboard')" class="px-5 py-2.5 rounded-lg border-2 border-[#E2E8E5] text-sm font-bold text-[#1A2421]">
                   Cancelar
                 </button>
-                <button type="submit" ${f.compressing ? "disabled" : ""} class="px-6 py-2.5 rounded-lg bg-[#39A900] text-white text-sm font-extrabold hover:bg-[#007832] disabled:opacity-50">
-                  ${isEdit ? "Guardar cambios" : "Publicar ahora"}
+                <button type="submit" ${f.compressing || f.saving ? "disabled" : ""} class="px-6 py-2.5 rounded-lg bg-[#39A900] text-white text-sm font-extrabold hover:bg-[#007832] disabled:opacity-50">
+                  ${f.saving ? "Guardando..." : isEdit ? "Guardar cambios" : "Publicar ahora"}
                 </button>
               </div>
             </form>
@@ -1405,7 +1633,6 @@
                     <li><button type="button" onclick="navigateTo('catalog')" class="hover:text-[#007832]">Explorar catálogo</button></li>
                     <li><button type="button" onclick="handlePublishClick()" class="hover:text-[#007832]">Publicar producto o servicio</button></li>
                     <li><button type="button" onclick="openAuthModal('login', 'seller')" class="hover:text-[#007832]">Ingresar o crear cuenta</button></li>
-                    <li><button type="button" onclick="resetDemoData()" class="hover:text-[#FC7323]">Restaurar datos de ejemplo</button></li>
                   </ul>
                 </div>
                 <div class="space-y-3">
@@ -1535,9 +1762,22 @@
                     ? `<p class="text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">${esc(m.error)}</p>`
                     : ""
                 }
+                ${
+                  m.info
+                    ? `<p class="text-xs font-bold text-[#007832] bg-[#E8F5E9] border border-[#39A900] rounded-lg px-3 py-2">${esc(m.info)}</p>`
+                    : ""
+                }
 
-                <button type="submit" class="w-full py-3 rounded-lg bg-[#39A900] hover:bg-[#007832] text-white text-sm font-extrabold transition-colors">
-                  ${isReg ? (isSeller ? "Crear cuenta de Vendedor SENA" : "Crear cuenta de Comprador") : "Iniciar sesión"}
+                <button type="submit" ${m.submitting ? "disabled" : ""} class="w-full py-3 rounded-lg bg-[#39A900] hover:bg-[#007832] text-white text-sm font-extrabold transition-colors disabled:opacity-60">
+                  ${
+                    m.submitting
+                      ? "Procesando..."
+                      : isReg
+                      ? isSeller
+                        ? "Crear cuenta de Vendedor SENA"
+                        : "Crear cuenta de Comprador"
+                      : "Iniciar sesión"
+                  }
                 </button>
               </form>
             </div>
@@ -1546,7 +1786,7 @@
       }
 
       function render() {
-        const app = document.getElementById("app");
+        const appEl = document.getElementById("app");
         const activeEl = document.activeElement;
         const restoreSearchFocus = activeEl && activeEl.id === "search-input";
         const selStart = restoreSearchFocus ? activeEl.selectionStart : null;
@@ -1561,7 +1801,7 @@
           ? `<div class="fixed bottom-5 right-5 z-50 px-4 py-3 rounded-lg bg-[#1A2421] text-white border-2 border-[#39A900] text-sm font-bold">${esc(state.toast)}</div>`
           : "";
 
-        app.innerHTML = `
+        appEl.innerHTML = `
           ${renderNavbar()}
           ${mainContent}
           ${renderFooter()}
@@ -1580,11 +1820,16 @@
       }
 
       // =====================================================================
-      // ACTIONS
+      // ACTIONS (Bound to window for HTML event handlers)
       // =====================================================================
       window.navigateTo = function (view) {
         state.view = view;
-        if (view === "catalog") state.selectedListingId = null;
+        if (view === "catalog") {
+          state.selectedListingId = null;
+          loadCatalogFromFirestore();
+        } else if (view === "dashboard" && state.user) {
+          loadSellerListingsFromFirestore(state.user.uid);
+        }
         state.mobileMenuOpen = false;
         render();
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1592,8 +1837,12 @@
 
       window.handlePublishClick = function () {
         state.mobileMenuOpen = false;
-        if (state.user && state.user.accountType === "seller") {
-          openCreateForm();
+        if (state.user && state.userProfile?.accountType === "seller") {
+          if (state.user.emailVerified) {
+            openCreateForm();
+          } else {
+            navigateTo("dashboard");
+          }
         } else {
           openAuthModal("register", "seller");
         }
@@ -1612,9 +1861,11 @@
       window.openDetail = function (id) {
         state.selectedListingId = id;
         state.view = "detail";
-        state.reviewDraft = { rating: 5, hover: 0, comment: "", error: "", success: "" };
+        state.reviewDraft = { rating: 5, hover: 0, comment: "", submitting: false, error: "", success: "" };
         state.mobileMenuOpen = false;
+        const item = findListingById(id);
         render();
+        loadReviewsForListing(item);
         window.scrollTo({ top: 0, behavior: "smooth" });
       };
 
@@ -1625,7 +1876,7 @@
 
       window.openAuthModal = function (tab = "login", accountType = "seller") {
         state.mobileMenuOpen = false;
-        state.authModal = { open: true, tab, accountType, error: "" };
+        state.authModal = { open: true, tab, accountType, submitting: false, error: "", info: "" };
         renderAuthModal();
       };
 
@@ -1637,16 +1888,18 @@
       window.setAuthTab = function (tab) {
         state.authModal.tab = tab;
         state.authModal.error = "";
+        state.authModal.info = "";
         renderAuthModal();
       };
 
       window.setAuthAccountType = function (accountType) {
         state.authModal.accountType = accountType;
         state.authModal.error = "";
+        state.authModal.info = "";
         renderAuthModal();
       };
 
-      window.submitAuthForm = function (e) {
+      window.submitAuthForm = async function (e) {
         e.preventDefault();
         const fd = new FormData(e.target);
         const email = String(fd.get("email") || "").trim().toLowerCase();
@@ -1654,88 +1907,132 @@
         const isReg = state.authModal.tab === "register";
         const isSeller = state.authModal.accountType === "seller";
 
-        if (isReg) {
-          if (isSeller && !isSenaEmail(email)) {
-            state.authModal.error =
-              "Para registrarte como vendedor debes usar un correo institucional @soy.sena.edu.co o @sena.edu.co.";
-            renderAuthModal();
-            return;
-          }
-          if (state.users.some((u) => u.email === email)) {
-            state.authModal.error = "Ya existe una cuenta registrada con ese correo. Inicia sesión.";
-            renderAuthModal();
-            return;
-          }
-          const newUser = {
-            uid: "user-" + Date.now(),
-            email,
-            password,
-            displayName: String(fd.get("displayName") || "").trim(),
-            accountType: isSeller ? "seller" : "buyer",
-            senaRole: isSeller ? String(fd.get("senaRole") || "Aprendiz") : "Comprador",
-            municipality: isSeller ? String(fd.get("municipality") || "Manizales") : "Manizales",
-            whatsapp: isSeller ? sanitizePhone(fd.get("whatsapp")) : "",
-          };
-          state.users.push(newUser);
-          writeStore(STORAGE_KEYS.users, state.users);
-          state.user = newUser;
-          writeStore(STORAGE_KEYS.session, newUser);
-          state.authModal.open = false;
-          if (isSeller) {
-            state.view = "dashboard";
-            showToast("¡Cuenta de Vendedor SENA creada! Ya puedes publicar.");
+        state.authModal.error = "";
+        state.authModal.info = "";
+
+        if (isReg && isSeller && !isSenaEmail(email)) {
+          state.authModal.error =
+            "Para registrarte como vendedor debes usar un correo institucional @soy.sena.edu.co o @sena.edu.co.";
+          renderAuthModal();
+          return;
+        }
+
+        state.authModal.submitting = true;
+        renderAuthModal();
+
+        try {
+          if (isReg) {
+            const displayName = String(fd.get("displayName") || "").trim();
+            const cred = await createUserWithEmailAndPassword(auth, email, password);
+            await updateProfile(cred.user, { displayName });
+
+            const profileData = isSeller
+              ? {
+                  uid: cred.user.uid,
+                  displayName,
+                  email,
+                  accountType: "seller",
+                  senaRole: String(fd.get("senaRole") || "Aprendiz"),
+                  whatsapp: sanitizePhone(fd.get("whatsapp")),
+                  municipality: String(fd.get("municipality") || "Manizales"),
+                  createdAt: new Date().toISOString(),
+                }
+              : {
+                  uid: cred.user.uid,
+                  displayName,
+                  email,
+                  accountType: "buyer",
+                  senaRole: null,
+                  createdAt: new Date().toISOString(),
+                };
+
+            await setDoc(doc(db, "users", cred.user.uid), profileData);
+            state.user = cred.user;
+            state.userProfile = profileData;
+
+            if (isSeller) {
+              try {
+                await sendEmailVerification(cred.user);
+              } catch (verErr) {
+                console.warn("No se pudo enviar verificación inmediata:", verErr);
+              }
+              state.authModal.open = false;
+              state.view = "dashboard";
+              showToast("¡Cuenta creada! Revisa tu correo SENA para verificarla.");
+            } else {
+              state.authModal.open = false;
+              showToast(`¡Bienvenido a WopuMarket, ${displayName}!`);
+            }
           } else {
-            showToast("¡Bienvenido a WopuMarket!");
+            const cred = await signInWithEmailAndPassword(auth, email, password);
+            state.user = cred.user;
+            await loadUserProfile(cred.user);
+            if (state.userProfile?.accountType === "seller") {
+              await loadSellerListingsFromFirestore(cred.user.uid);
+            }
+            state.authModal.open = false;
+            showToast(`Bienvenido, ${state.userProfile?.displayName || cred.user.email}`);
           }
-          return;
+        } catch (err) {
+          state.authModal.error = translateFirebaseError(err);
+        } finally {
+          state.authModal.submitting = false;
+          render();
         }
-
-        // Login flow
-        const found = state.users.find((u) => u.email === email);
-        if (found) {
-          if (found.password !== password) {
-            state.authModal.error = "Contraseña incorrecta para esta cuenta.";
-            renderAuthModal();
-            return;
-          }
-          state.user = found;
-          writeStore(STORAGE_KEYS.session, found);
-          state.authModal.open = false;
-          showToast(`Bienvenido de nuevo, ${found.displayName}`);
-          return;
-        }
-
-        // Seamless demo login if not yet registered
-        const demoSeller = isSenaEmail(email);
-        const quickUser = {
-          uid: "user-" + email.replace(/[^a-z0-9]/g, ""),
-          email,
-          password,
-          displayName: email.split("@")[0].replace(/[._-]/g, " "),
-          accountType: demoSeller ? "seller" : "buyer",
-          senaRole: demoSeller ? "Aprendiz" : "Comprador",
-          municipality: "Manizales",
-          whatsapp: "",
-        };
-        state.users.push(quickUser);
-        writeStore(STORAGE_KEYS.users, state.users);
-        state.user = quickUser;
-        writeStore(STORAGE_KEYS.session, quickUser);
-        state.authModal.open = false;
-        showToast(`Sesión iniciada como ${quickUser.displayName}`);
       };
 
-      window.logout = function () {
-        state.user = null;
-        localStorage.removeItem(STORAGE_KEYS.session);
-        if (state.view === "dashboard" || state.view === "form") {
-          state.view = "catalog";
+      window.logout = async function () {
+        try {
+          await signOut(auth);
+        } finally {
+          state.user = null;
+          state.userProfile = null;
+          state.sellerListings = [];
+          if (state.view === "dashboard" || state.view === "form") {
+            state.view = "catalog";
+          }
+          state.mobileMenuOpen = false;
+          showToast("Sesión cerrada");
         }
-        state.mobileMenuOpen = false;
-        showToast("Sesión cerrada");
       };
 
-      // Reviews
+      window.resendVerificationEmail = async function () {
+        if (!auth.currentUser) return;
+        state.verificationBusy = true;
+        render();
+        try {
+          await sendEmailVerification(auth.currentUser);
+          showToast("Correo de verificación reenviado. Revisa tu bandeja o Spam.");
+        } catch (err) {
+          showToast(translateFirebaseError(err));
+        } finally {
+          state.verificationBusy = false;
+          render();
+        }
+      };
+
+      window.checkEmailVerified = async function () {
+        if (!auth.currentUser) return;
+        state.verificationBusy = true;
+        render();
+        try {
+          await auth.currentUser.reload();
+          await auth.currentUser.getIdToken(true);
+          state.user = auth.currentUser;
+          if (auth.currentUser.emailVerified) {
+            showToast("¡Correo institucional verificado! Ya puedes publicar.");
+          } else {
+            showToast("Tu correo aún no aparece verificado. Abre el enlace enviado a tu correo SENA.");
+          }
+        } catch (err) {
+          showToast(translateFirebaseError(err));
+        } finally {
+          state.verificationBusy = false;
+          render();
+        }
+      };
+
+      // Reviews (Firestore)
       window.setReviewRating = function (val) {
         state.reviewDraft.rating = val;
         render();
@@ -1746,11 +2043,11 @@
         render();
       };
 
-      window.submitReview = function (e) {
+      window.submitReview = async function (e) {
         e.preventDefault();
         if (!state.user || !state.selectedListingId) return;
-        const listing = state.listings.find((l) => l.id === state.selectedListingId);
-        if (!listing || listing.sellerId === state.user.uid) return;
+        const listing = findListingById(state.selectedListingId);
+        if (!listing || listing.isShowcase || listing.sellerId === state.user.uid) return;
 
         const comment = state.reviewDraft.comment.trim();
         if (comment.length < 4) {
@@ -1759,47 +2056,68 @@
           return;
         }
 
-        const id = state.selectedListingId;
-        if (!state.reviewsByListing[id]) state.reviewsByListing[id] = [];
+        state.reviewDraft.submitting = true;
+        state.reviewDraft.error = "";
+        state.reviewDraft.success = "";
+        render();
 
-        // Replace existing review by same user or prepend new one
-        const existingIdx = state.reviewsByListing[id].findIndex((r) => r.userId === state.user.uid);
-        const reviewObj = {
-          id: "rev-" + Date.now(),
-          userId: state.user.uid,
-          userName: state.user.displayName,
-          rating: state.reviewDraft.rating,
-          comment,
-          createdAt: new Date().toISOString(),
-        };
+        try {
+          const userName =
+            state.userProfile?.displayName ||
+            state.user.displayName ||
+            state.user.email ||
+            "Usuario WopuMarket";
 
-        if (existingIdx >= 0) {
-          state.reviewsByListing[id][existingIdx] = reviewObj;
-        } else {
-          state.reviewsByListing[id].unshift(reviewObj);
+          await setDoc(doc(db, "listings", listing.id, "reviews", state.user.uid), {
+            userId: state.user.uid,
+            userName,
+            rating: Number(state.reviewDraft.rating),
+            comment,
+            createdAt: new Date().toISOString(),
+          });
+
+          const snap = await getDocs(collection(db, "listings", listing.id, "reviews"));
+          const revs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          revs.sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
+
+          const ratingCount = revs.length;
+          const ratingAverage =
+            ratingCount > 0
+              ? Number((revs.reduce((s, r) => s + Number(r.rating || 0), 0) / ratingCount).toFixed(1))
+              : 0;
+
+          await updateDoc(doc(db, "listings", listing.id), {
+            ratingAverage,
+            ratingCount,
+          });
+
+          state.reviewsCache[listing.id] = revs;
+          listing.ratingAverage = ratingAverage;
+          listing.ratingCount = ratingCount;
+
+          state.reviewDraft = {
+            rating: 5,
+            hover: 0,
+            comment: "",
+            submitting: false,
+            error: "",
+            success: "¡Gracias! Tu calificación ha sido publicada.",
+          };
+        } catch (err) {
+          state.reviewDraft.submitting = false;
+          state.reviewDraft.error = translateFirebaseError(err);
         }
-
-        const list = state.reviewsByListing[id];
-        const avg = list.reduce((sum, r) => sum + Number(r.rating), 0) / list.length;
-        listing.ratingAverage = Number(avg.toFixed(1));
-        listing.ratingCount = list.length;
-
-        writeStore(STORAGE_KEYS.reviews, state.reviewsByListing);
-        writeStore(STORAGE_KEYS.listings, state.listings);
-
-        state.reviewDraft = {
-          rating: 5,
-          hover: 0,
-          comment: "",
-          error: "",
-          success: "¡Gracias! Tu calificación ha sido publicada.",
-        };
         render();
       };
 
-      // Seller CRUD
+      // Seller CRUD (Firestore)
+      window.setFormType = function (type) {
+        state.formDraft.type = type;
+        render();
+      };
+
       window.openCreateForm = function () {
-        if (!state.user || state.user.accountType !== "seller") {
+        if (!state.user || state.userProfile?.accountType !== "seller") {
           openAuthModal("register", "seller");
           return;
         }
@@ -1810,12 +2128,13 @@
           category: LISTING_CATEGORIES[0],
           price: "",
           priceUnit: "unidad",
-          municipality: state.user.municipality || "Manizales",
-          whatsapp: state.user.whatsapp || "",
+          municipality: state.userProfile?.municipality || "Manizales",
+          whatsapp: state.userProfile?.whatsapp || "",
           description: "",
           imageData: "",
           imageSizeKb: 0,
           compressing: false,
+          saving: false,
           error: "",
         };
         state.view = "form";
@@ -1825,8 +2144,8 @@
       };
 
       window.openEditForm = function (id) {
-        const item = state.listings.find((l) => l.id === id);
-        if (!item || !state.user || item.sellerId !== state.user.uid) return;
+        const item = state.sellerListings.find((l) => l.id === id) || findListingById(id);
+        if (!item || item.isShowcase || !state.user || item.sellerId !== state.user.uid) return;
         state.editingListingId = id;
         state.formDraft = {
           title: item.title,
@@ -1840,6 +2159,7 @@
           imageData: item.imageData || "",
           imageSizeKb: 0,
           compressing: false,
+          saving: false,
           error: "",
         };
         state.view = "form";
@@ -1865,9 +2185,9 @@
         }
       };
 
-      window.submitListingForm = function (e) {
+      window.submitListingForm = async function (e) {
         e.preventDefault();
-        if (!state.user || state.user.accountType !== "seller") return;
+        if (!state.user || state.userProfile?.accountType !== "seller" || !state.user.emailVerified) return;
         const f = state.formDraft;
         if (!f.title.trim() || !f.description.trim()) {
           f.error = "Completa el título y la descripción.";
@@ -1886,11 +2206,13 @@
           return;
         }
 
-        if (state.editingListingId) {
-          const idx = state.listings.findIndex((l) => l.id === state.editingListingId);
-          if (idx >= 0) {
-            state.listings[idx] = {
-              ...state.listings[idx],
+        f.saving = true;
+        f.error = "";
+        render();
+
+        try {
+          if (state.editingListingId) {
+            await updateDoc(doc(db, "listings", state.editingListingId), {
               title: f.title.trim(),
               type: f.type,
               category: f.category,
@@ -1900,61 +2222,70 @@
               whatsapp: cleanWa,
               description: f.description.trim(),
               imageData: f.imageData,
-            };
+              sellerId: state.user.uid,
+            });
+            await Promise.all([
+              loadSellerListingsFromFirestore(state.user.uid),
+              loadCatalogFromFirestore(),
+            ]);
+            state.view = "dashboard";
+            showToast("Publicación actualizada correctamente");
+          } else {
+            await addDoc(collection(db, "listings"), {
+              title: f.title.trim(),
+              type: f.type,
+              category: f.category,
+              price: Number(f.price) || 0,
+              priceUnit: f.priceUnit,
+              municipality: f.municipality,
+              description: f.description.trim(),
+              imageData: f.imageData,
+              whatsapp: cleanWa,
+              sellerId: state.user.uid,
+              sellerName:
+                state.userProfile?.displayName ||
+                state.user.displayName ||
+                state.user.email,
+              sellerRole: state.userProfile?.senaRole || "Aprendiz",
+              ratingAverage: 0,
+              ratingCount: 0,
+              active: true,
+              createdAt: new Date().toISOString(),
+            });
+            await Promise.all([
+              loadSellerListingsFromFirestore(state.user.uid),
+              loadCatalogFromFirestore(),
+            ]);
+            state.view = "dashboard";
+            showToast("¡Publicación creada y visible para toda la Regional Caldas!");
           }
-          writeStore(STORAGE_KEYS.listings, state.listings);
-          state.view = "dashboard";
-          showToast("Publicación actualizada correctamente");
-        } else {
-          const newListing = {
-            id: "listing-" + Date.now(),
-            title: f.title.trim(),
-            type: f.type,
-            category: f.category,
-            price: Number(f.price) || 0,
-            priceUnit: f.priceUnit,
-            municipality: f.municipality,
-            description: f.description.trim(),
-            imageData: f.imageData,
-            whatsapp: cleanWa,
-            sellerId: state.user.uid,
-            sellerName: state.user.displayName,
-            sellerRole: state.user.senaRole || "Aprendiz",
-            ratingAverage: 0,
-            ratingCount: 0,
-            active: true,
-            createdAt: new Date().toISOString(),
-          };
-          state.listings.unshift(newListing);
-          writeStore(STORAGE_KEYS.listings, state.listings);
-          state.view = "dashboard";
-          showToast("¡Publicación creada y visible en el catálogo!");
+        } catch (err) {
+          f.error = translateFirebaseError(err);
+        } finally {
+          f.saving = false;
+          render();
         }
       };
 
-      window.deleteListing = function (id) {
-        const item = state.listings.find((l) => l.id === id);
+      window.deleteListing = async function (id) {
+        const item = state.sellerListings.find((l) => l.id === id);
         if (!item || !state.user || item.sellerId !== state.user.uid) return;
         if (!window.confirm(`¿Seguro que deseas eliminar "${item.title}"?`)) return;
-        state.listings = state.listings.filter((l) => l.id !== id);
-        writeStore(STORAGE_KEYS.listings, state.listings);
-        showToast("Publicación eliminada");
+        try {
+          await deleteDoc(doc(db, "listings", id));
+          await Promise.all([
+            loadSellerListingsFromFirestore(state.user.uid),
+            loadCatalogFromFirestore(),
+          ]);
+          showToast("Publicación eliminada");
+        } catch (err) {
+          showToast(translateFirebaseError(err));
+        }
       };
 
-      window.resetDemoData = function () {
-        if (!window.confirm("¿Restaurar las 8 publicaciones y reseñas de ejemplo de SENA Caldas?")) return;
-        state.listings = SEED_LISTINGS.map((item) => ({ ...item }));
-        state.reviewsByListing = JSON.parse(JSON.stringify(SEED_REVIEWS));
-        writeStore(STORAGE_KEYS.listings, state.listings);
-        writeStore(STORAGE_KEYS.reviews, state.reviewsByListing);
-        state.filters = { search: "", type: "", category: "", municipality: "" };
-        state.view = "catalog";
-        state.selectedListingId = null;
-        showToast("Datos de ejemplo restaurados");
-      };
-
-      // Initial render
+      // Initial render + load live Firestore catalog
       render();
+      loadCatalogFromFirestore();
     </script>
   </body>
 </html>
