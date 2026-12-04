@@ -64,7 +64,6 @@
         createUserWithEmailAndPassword,
         signInWithEmailAndPassword,
         signOut,
-        sendEmailVerification,
         updateProfile,
       } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js";
       import {
@@ -401,7 +400,6 @@
         selectedListingId: null,
         editingListingId: null,
         mobileMenuOpen: false,
-        verificationBusy: false,
         reviewDraft: { rating: 5, hover: 0, comment: "", submitting: false, error: "", success: "" },
         formDraft: {
           title: "",
@@ -524,7 +522,7 @@
           case "auth/network-request-failed":
             return "Error de conexión. Verifica tu acceso a internet e intenta nuevamente.";
           case "permission-denied":
-            return "No tienes permiso para realizar esta acción. Si eres vendedor SENA, verifica tu correo institucional primero.";
+            return "No tienes permiso para realizar esta acción. Verifica que hayas iniciado sesión con tu correo institucional SENA.";
           default:
             return err?.message || "Ocurrió un error inesperado. Intenta de nuevo.";
         }
@@ -1322,30 +1320,6 @@
         `;
       }
 
-      function renderEmailVerificationBanner() {
-        return `
-          <div class="bg-[#FFF4ED] border-2 border-[#FC7323] rounded-xl p-5 space-y-3">
-            <div class="space-y-1">
-              <p class="text-sm font-extrabold text-[#1A2421]">
-                Verifica tu correo institucional SENA para publicar
-              </p>
-              <p class="text-xs sm:text-sm text-[#52605B] leading-relaxed">
-                Enviamos un enlace de verificación a <strong class="text-[#1A2421]">${esc(state.user?.email)}</strong>.
-                Abre ese correo (revisa también Spam o Correo no deseado), haz clic en el enlace y luego presiona <strong>"Ya verifiqué mi correo"</strong>.
-              </p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2.5">
-              <button type="button" onclick="resendVerificationEmail()" ${state.verificationBusy ? "disabled" : ""} class="px-4 py-2 rounded-lg bg-[#FC7323] text-white text-xs sm:text-sm font-bold hover:bg-[#e06218] disabled:opacity-60">
-                Reenviar correo de verificación
-              </button>
-              <button type="button" onclick="checkEmailVerified()" ${state.verificationBusy ? "disabled" : ""} class="px-4 py-2 rounded-lg bg-[#007832] text-white text-xs sm:text-sm font-bold hover:bg-[#39A900] disabled:opacity-60">
-                Ya verifiqué mi correo
-              </button>
-            </div>
-          </div>
-        `;
-      }
-
       function renderDashboardView() {
         const profile = state.userProfile;
         if (!state.user || profile?.accountType !== "seller") {
@@ -1364,7 +1338,6 @@
           `;
         }
 
-        const isVerified = Boolean(state.user.emailVerified);
         const mine = state.sellerListings;
 
         return `
@@ -1379,12 +1352,10 @@
                   ${esc(profile.displayName || state.user.displayName)} · ${esc(state.user.email)}
                 </p>
               </div>
-              <button type="button" onclick="openCreateForm()" ${!isVerified ? "disabled" : ""} class="shrink-0 px-5 py-3 rounded-lg bg-[#FC7323] text-white text-sm font-extrabold hover:bg-[#e06218] disabled:opacity-50 disabled:cursor-not-allowed">
+              <button type="button" onclick="openCreateForm()" class="shrink-0 px-5 py-3 rounded-lg bg-[#FC7323] text-white text-sm font-extrabold hover:bg-[#e06218]">
                 + Nueva publicación
               </button>
             </div>
-
-            ${!isVerified ? renderEmailVerificationBanner() : ""}
 
             ${
               state.loadingSellerListings
@@ -1395,7 +1366,7 @@
                 ? `<div class="bg-white border-2 border-[#E2E8E5] rounded-xl p-10 text-center space-y-3">
                     <p class="text-lg font-extrabold text-[#1A2421]">Todavía no has publicado ningún producto o servicio</p>
                     <p class="text-sm text-[#52605B]">Crea tu primera oferta con foto, precio en COP y tu WhatsApp para que toda la comunidad de Caldas la vea en vivo.</p>
-                    <button type="button" onclick="openCreateForm()" ${!isVerified ? "disabled" : ""} class="mt-2 px-6 py-3 rounded-lg bg-[#39A900] text-white text-sm font-extrabold hover:bg-[#007832] disabled:opacity-50 disabled:cursor-not-allowed">
+                    <button type="button" onclick="openCreateForm()" class="mt-2 px-6 py-3 rounded-lg bg-[#39A900] text-white text-sm font-extrabold hover:bg-[#007832]">
                       + Crear mi primera publicación
                     </button>
                   </div>`
@@ -1438,16 +1409,6 @@
         const profile = state.userProfile;
         if (!state.user || profile?.accountType !== "seller") {
           return renderDashboardView();
-        }
-        if (!state.user.emailVerified) {
-          return `
-            <main class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-              <button type="button" onclick="navigateTo('dashboard')" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white border-2 border-[#E2E8E5] text-sm font-bold text-[#1A2421]">
-                ← Volver a Mis Publicaciones
-              </button>
-              ${renderEmailVerificationBanner()}
-            </main>
-          `;
         }
 
         const f = state.formDraft;
@@ -1838,11 +1799,7 @@
       window.handlePublishClick = function () {
         state.mobileMenuOpen = false;
         if (state.user && state.userProfile?.accountType === "seller") {
-          if (state.user.emailVerified) {
-            openCreateForm();
-          } else {
-            navigateTo("dashboard");
-          }
+          openCreateForm();
         } else {
           openAuthModal("register", "seller");
         }
@@ -1951,14 +1908,9 @@
             state.userProfile = profileData;
 
             if (isSeller) {
-              try {
-                await sendEmailVerification(cred.user);
-              } catch (verErr) {
-                console.warn("No se pudo enviar verificación inmediata:", verErr);
-              }
               state.authModal.open = false;
               state.view = "dashboard";
-              showToast("¡Cuenta creada! Revisa tu correo SENA para verificarla.");
+              showToast("¡Cuenta de Vendedor SENA creada! Ya puedes publicar tus ofertas.");
             } else {
               state.authModal.open = false;
               showToast(`¡Bienvenido a WopuMarket, ${displayName}!`);
@@ -1993,42 +1945,6 @@
           }
           state.mobileMenuOpen = false;
           showToast("Sesión cerrada");
-        }
-      };
-
-      window.resendVerificationEmail = async function () {
-        if (!auth.currentUser) return;
-        state.verificationBusy = true;
-        render();
-        try {
-          await sendEmailVerification(auth.currentUser);
-          showToast("Correo de verificación reenviado. Revisa tu bandeja o Spam.");
-        } catch (err) {
-          showToast(translateFirebaseError(err));
-        } finally {
-          state.verificationBusy = false;
-          render();
-        }
-      };
-
-      window.checkEmailVerified = async function () {
-        if (!auth.currentUser) return;
-        state.verificationBusy = true;
-        render();
-        try {
-          await auth.currentUser.reload();
-          await auth.currentUser.getIdToken(true);
-          state.user = auth.currentUser;
-          if (auth.currentUser.emailVerified) {
-            showToast("¡Correo institucional verificado! Ya puedes publicar.");
-          } else {
-            showToast("Tu correo aún no aparece verificado. Abre el enlace enviado a tu correo SENA.");
-          }
-        } catch (err) {
-          showToast(translateFirebaseError(err));
-        } finally {
-          state.verificationBusy = false;
-          render();
         }
       };
 
@@ -2187,7 +2103,7 @@
 
       window.submitListingForm = async function (e) {
         e.preventDefault();
-        if (!state.user || state.userProfile?.accountType !== "seller" || !state.user.emailVerified) return;
+        if (!state.user || state.userProfile?.accountType !== "seller") return;
         const f = state.formDraft;
         if (!f.title.trim() || !f.description.trim()) {
           f.error = "Completa el título y la descripción.";
